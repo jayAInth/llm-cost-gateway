@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: router-api-service
+  namespace: cost-router
+  labels:
+    app.kubernetes.io/name: router-api
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: router-api
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: router-dashboard-service
+  namespace: cost-router
+  labels:
+    app.kubernetes.io/name: router-dashboard
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: router-dashboard
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-service
+  namespace: cost-router
+spec:
+  type: ClusterIP
+  ports:
+    - port: 5432
+      targetPort: 5432
+  selector:
+    app.kubernetes.io/name: postgres
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis-service
+  namespace: cost-router
+spec:
+  type: ClusterIP
+  ports:
+    - port: 6379
+      targetPort: 6379
+  selector:
+    app.kubernetes.io/name: redis

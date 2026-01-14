@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cost-router
+  labels:
+    app.kubernetes.io/name: cost-router
+    app.kubernetes.io/part-of: cost-control-router

@@ -1,0 +1,21 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: router-api-pdb
+  namespace: cost-router
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: router-api
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: router-dashboard-pdb
+  namespace: cost-router
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: router-dashboard
