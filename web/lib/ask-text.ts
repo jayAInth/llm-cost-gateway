@@ -1,24 +1,11 @@
 import "server-only";
 import { LiveError } from "./live/errors";
+import { plan, refused, routes, share, type Tier, waitForRoom } from "./live/llm";
 
-type Ask = { model: string; system: string; user: string; maxTokens: number; deadline: number; signal: AbortSignal };
-export type TextAnswer = { text: string; cut: boolean; inputTokens: number; outputTokens: number };
+type Ask = { size: Tier; system: string; user: string; maxTokens: number; deadline: number; signal: AbortSignal };
+export type TextAnswer = { model: string; text: string; cut: boolean; inputTokens: number; outputTokens: number };
 
 const count = (n: unknown) => (typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.round(n) : 0);
-
-/** Extra fields the operator wants in every call, such as a setting that turns long hidden reasoning off. */
-function extraBody(): object {
-  const text = process.env.LLM_EXTRA_BODY?.trim();
-  if (!text) return {};
-  try {
-    const value: unknown = JSON.parse(text);
-    if (value && typeof value === "object" && !Array.isArray(value)) return value;
-  } catch {
-    /* reported below */
-  }
-  console.error("LLM_EXTRA_BODY is not a JSON object");
-  throw new LiveError("not_configured");
-}
 
 /**
  * One plain-text model call. The shared `askJson` is not used here because a JSON wrapper changes the
@@ -26,24 +13,24 @@ function extraBody(): object {
  * as cut off instead of being thrown away. Never leaks provider text.
  */
 export async function askText(a: Ask): Promise<TextAnswer> {
-  const base = process.env.LLM_BASE_URL?.trim().replace(/\/$/, "");
-  const key = process.env.LLM_API_KEY?.trim();
-  if (!base || !key) throw new LiveError("not_configured");
+  const list = routes(a.size);
+  const order = [...plan(list)];
+  if (!order[0]) throw new LiveError("not_configured");
   let last = new LiveError("timeout");
-  for (let attempt = 0; attempt < 2; attempt++) {
-    if (attempt) await new Promise((r) => setTimeout(r, 800));
+  for (const [i, route] of order.entries()) {
+    if (i && order[i - 1] === route) await new Promise((r) => setTimeout(r, 800));
     const left = a.deadline - Date.now();
     if (left < 1_000) break;
     try {
-      const res = await fetch(`${base}/chat/completions`, {
+      const res = await fetch(`${route.base}/chat/completions`, {
         method: "POST",
-        signal: AbortSignal.any([a.signal, AbortSignal.timeout(left)]),
+        signal: AbortSignal.any([a.signal, AbortSignal.timeout(share(left, order, i))]),
         redirect: "error",
-        headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+        headers: { "content-type": "application/json", authorization: `Bearer ${route.key}` },
         body: JSON.stringify({
-          ...extraBody(),
-          model: a.model,
-          max_tokens: a.maxTokens,
+          ...route.extra,
+          model: route.model,
+          max_tokens: Math.min(a.maxTokens, route.maxTokens),
           messages: [
             { role: "system", content: a.system },
             { role: "user", content: a.user },
@@ -51,9 +38,14 @@ export async function askText(a: Ask): Promise<TextAnswer> {
         }),
       });
       if (!res.ok) {
-        console.error("model call failed", res.status);
-        last = new LiveError(res.status === 429 ? "model_busy" : "model_failed");
-        if (res.status === 429 || res.status >= 500) continue;
+        const r = refused(res, order, i);
+        last = r.error;
+        if (r.goOn) continue;
+        const room = res.status === 429 && i < list.length + 1 ? await waitForRoom(list, a.deadline, a.signal) : undefined;
+        if (room) {
+          order.push(room);
+          continue;
+        }
         throw last;
       }
       const body = await res.json();
@@ -66,12 +58,11 @@ export async function askText(a: Ask): Promise<TextAnswer> {
         last = new LiveError("model_failed");
         continue;
       }
-      return { text, cut, inputTokens: count(body?.usage?.prompt_tokens), outputTokens: count(body?.usage?.completion_tokens) };
+      return { model: route.model, text, cut, inputTokens: count(body?.usage?.prompt_tokens), outputTokens: count(body?.usage?.completion_tokens) };
     } catch (e) {
       if (a.signal.aborted) throw new LiveError("cancelled");
       if (e instanceof LiveError) throw e;
       last = new LiveError(e instanceof Error && e.name === "TimeoutError" ? "timeout" : "model_failed");
-      if (last.code === "timeout") break;
     }
   }
   throw last;

@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { z } from "zod";
-import { askJson } from "../lib/live/llm";
+import { askJson, forgetFull } from "../lib/live/llm";
 import { clientIp, MemoryStore, takeQuota, useStore } from "../lib/live/quota";
 import { liveRoute, liveStatus } from "../lib/live/route";
 import { open, seal } from "../lib/live/sign";
@@ -9,6 +9,7 @@ import { open, seal } from "../lib/live/sign";
 let server: Server, replies: { status: number; body: unknown }[], calls: number;
 beforeEach(async () => {
   calls = 0;
+  forgetFull();
   replies = [];
   server = createServer((_q, r) => {
     calls++;
@@ -147,4 +148,73 @@ test("a slow answer keeps the connection open with empty lines", async () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+/** A second and third model beside the first one. Records which model each call asked for. */
+async function models(answer: (model: string, r: import("node:http").ServerResponse) => void) {
+  const asked: string[] = [];
+  const s = createServer((q, r) => {
+    let b = "";
+    q.on("data", (c) => (b += c)).on("end", () => {
+      const model = JSON.parse(b).model as string;
+      asked.push(model);
+      answer(model, r);
+    });
+  });
+  await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${(s.address() as { port: number }).port}/v1`;
+  vi.stubEnv("LLM_BASE_URL", base);
+  vi.stubEnv("LLM_2_MODEL", "second");
+  vi.stubEnv("LLM_3_BASE_URL", `${base}/`);
+  vi.stubEnv("LLM_3_API_KEY", "other-key");
+  vi.stubEnv("LLM_3_MODEL", "third");
+  return { asked, close: () => (s.closeAllConnections(), s.close()) };
+}
+const good = (r: import("node:http").ServerResponse) => r.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ choices: [{ message: { content: '{"a":"ok"}' } }] }));
+const ask = (timeoutMs?: number) => askJson({ system: "s", user: "u", schema, jsonSchema: {}, timeoutMs });
+
+test("a full model hands over to the next one and is left alone until it has room", async () => {
+  const m = await models((model, r) => (model === "third" ? good(r) : r.writeHead(429, { "retry-after": "120" }).end("{}")));
+  expect((await ask()).usage.model).toBe("third");
+  expect(m.asked).toEqual(["m", "second", "third"]);
+  await ask();
+  expect(m.asked.slice(3)).toEqual(["third"]);
+  vi.spyOn(Date, "now").mockReturnValue(Date.now() + 121_000);
+  await ask();
+  expect(m.asked[4]).toBe("m");
+  vi.mocked(Date.now).mockRestore();
+  m.close();
+});
+test("a text that is too long for one model, a refused key and a broken answer go on to the next one", async () => {
+  for (const status of [413, 401, 400, 503]) {
+    const m = await models((model, r) => (model === "m" ? r.writeHead(status).end("{}") : good(r)));
+    expect((await ask()).usage.model, String(status)).toBe("second");
+    m.close();
+  }
+  const m = await models((model, r) => (model === "m" ? r.writeHead(200).end(JSON.stringify({ choices: [{ message: { content: "no json" } }] })) : good(r)));
+  expect((await ask()).usage.model).toBe("second");
+  m.close();
+});
+test("a model that never answers leaves time for the next one", async () => {
+  const m = await models((model, r) => void (model === "m" ? 0 : good(r)));
+  expect((await ask(9_500)).usage.model).toBe("second");
+  m.close();
+}, 12_000);
+test("says busy when every model is full", async () => {
+  const m = await models((_, r) => r.writeHead(429).end("{}"));
+  await expect(ask()).rejects.toMatchObject({ code: "model_busy" });
+  expect(m.asked).toEqual(["m", "second", "third"]);
+  m.close();
+});
+test("waits a few seconds when every model is full for a moment", async () => {
+  let n = 0;
+  const m = await models((_, r) => (++n > 3 ? good(r) : r.writeHead(429, { "retry-after": n === 2 ? "1" : "600" }).end("{}")));
+  expect((await ask()).usage.model).toBe("second");
+  expect(m.asked).toEqual(["m", "second", "third", "second"]);
+  m.close();
+});
+test("says that today's allowance is used up when every model is full for hours", async () => {
+  const m = await models((_, r) => r.writeHead(429, { "retry-after": "7200" }).end("{}"));
+  await expect(ask()).rejects.toMatchObject({ code: "limit_global" });
+  m.close();
 });

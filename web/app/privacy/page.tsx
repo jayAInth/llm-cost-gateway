@@ -17,7 +17,7 @@ export default function Page() {
     >
         <h2 id="sent">What is sent</h2>
         <p>
-          When you press "Compare", the text in the task field goes to our server and from there to an AI service, once for each model in the columns. The AI service is run by [Owner: AI provider]. Its own terms decide how long it keeps
+          When you press "Compare", the text in the task field goes to our server and from there to an AI service, once for each model in the columns. The AI service is run by Groq (USA). Its own terms decide how long it keeps
           requests. Please do not enter personal or confidential data.
         </p>
         <p>Your verdicts, prices, monthly numbers, checks and tables are worked out in your browser and are not sent.</p>
@@ -32,7 +32,7 @@ export default function Page() {
         <h2 id="hosting">Hosting</h2>
         <p>The site runs on Amazon Web Services, which processes technical data such as your IP address to deliver the page.</p>
         <h2 id="contact">Contact</h2>
-        <p>[Owner: contact details]</p>
+        <p>Jayanth Balaji Uppu, <a href="mailto:j.uppu@yahoo.com">j.uppu@yahoo.com</a></p>
     </Doc>
   );
 }

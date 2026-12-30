@@ -56,9 +56,9 @@ export async function compare({ task, sizes }: z.infer<typeof input>, { step, pa
       step(size, LABEL[size]);
       const start = performance.now();
       try {
-        const a = await askText({ model, system: SYSTEM, user: task, maxTokens: MAX_OUTPUT_TOKENS, deadline, signal });
+        const a = await askText({ size, system: SYSTEM, user: task, maxTokens: MAX_OUTPUT_TOKENS, deadline, signal });
         if (a.text) done++;
-        part(size, { model, ...a, ms: Math.round(performance.now() - start), ...(a.text ? {} : { problem: "This model reached our length limit before it wrote an answer." }) } satisfies Answer);
+        part(size, { ...a, ms: Math.round(performance.now() - start), ...(a.text ? {} : { problem: "This model reached our length limit before it wrote an answer." }) } satisfies Answer);
       } catch (e) {
         if (!(e instanceof LiveError) || e.code === "cancelled") throw e;
         last = e;
