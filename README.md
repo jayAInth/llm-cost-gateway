@@ -151,7 +151,7 @@ running in the browser. It needs Node 24.
 cd web && npm ci && npm run dev
 ```
 
-`web/amplify.jsonc` holds the AWS Amplify settings (root directory `web`). A shared fixture keeps the browser rules identical to
+AWS Amplify builds it from `web/` after each change on the main branch (`npm ci`, `npm run build`, output `dist`). A shared fixture keeps the browser rules identical to
 the Python ones.
 
 ## Limits
