@@ -1,4 +1,4 @@
-"""Write the cases that keep the Python router and the website's TypeScript copy identical.
+"""Record routing decisions, so that a change of the rules or the code shows up in a test.
 
 uv run python tests/make_router_cases.py
 """

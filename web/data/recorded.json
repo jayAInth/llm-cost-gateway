@@ -1,0 +1,89 @@
+[
+ {
+  "id": "complaint-reply",
+  "title": "Answer a complaint",
+  "task": "Write a reply to this customer. Apologise once, offer either a refund or a new lamp, and ask which one they prefer. Friendly, no more than 90 words, no discount code.\n\nCustomer: \"The lamp arrived two days late and the glass shade is cracked. It was a birthday present for my father, so I had nothing to give him. I am really disappointed.\"",
+  "date": "2026-12-30",
+  "answers": {
+   "small": {
+    "model": "claude-haiku-5-5",
+    "text": "Dear Customer,\n\nI'm sorry about the late delivery and the cracked glass shade. I understand how much this gift meant to you and how disappointing it must have been.\n\nWe would be glad to make this right. You can choose either a full refund or a replacement lamp, sent to you at no cost. Which would you prefer?\n\nOnce you let us know, we'll take care of it straight away.\n\nWarm regards,\nCustomer Support",
+    "cut": false,
+    "inputTokens": 190,
+    "outputTokens": 133
+   },
+   "medium": {
+    "model": "claude-sonnet-5-6",
+    "text": "I'm so sorry your lamp arrived two days late with a cracked shade, especially when it was meant as your father's birthday present. That's a really disappointing thing to happen.\n\nWe'd like to put this right. We can give you a refund or send you a new lamp. Which would you prefer?\n\nJust reply and let us know, and we'll take it from there.",
+    "cut": false,
+    "inputTokens": 190,
+    "outputTokens": 110
+   },
+   "large": {
+    "model": "claude-opus-5-6",
+    "text": "Hello,\n\nThank you for letting us know. I am so sorry that your lamp arrived late and with a cracked shade, especially as it was meant for your father's birthday. That must have been a real letdown on a day you wanted to make special for him.\n\nWe would like to put this right. We can either give you a full refund or send you a new lamp, whichever suits you best.\n\nWhich would you prefer?\n\nWarm regards,\nCustomer Care Team",
+    "cut": false,
+    "inputTokens": 190,
+    "outputTokens": 137
+   }
+  }
+ },
+ {
+  "id": "meeting-notes",
+  "title": "Find the to-dos in meeting notes",
+  "task": "List every to-do from these notes as: person, task, due date. If something is missing, write \"not stated\". Do not list things that are already done.\n\nNotes: Ana sent the new price list yesterday. Tom still has to call the printer about the banner, best before Thursday. The banner text is Ana's job, she wants to do it first thing tomorrow. Someone should book the van. Lea said the invoices are finished. Meeting was on Monday 11 January.",
+  "date": "2026-12-30",
+  "answers": {
+   "medium": {
+    "model": "claude-sonnet-5-6",
+    "text": "Person: Tom\nTask: Call the printer about the banner\nDue date: Preferably before Thursday 14 January\n\nPerson: Ana\nTask: Do the banner text\nDue date: Tuesday 12 January, first thing\n\nPerson: not stated\nTask: Book the van\nDue date: not stated",
+    "cut": false,
+    "inputTokens": 215,
+    "outputTokens": 298
+   },
+   "small": {
+    "model": "claude-haiku-5-5",
+    "text": "Tom, call the printer about the banner, not stated: best before Thursday\nAna, write the banner text, first thing tomorrow\nNot stated, book the van, not stated",
+    "cut": false,
+    "inputTokens": 215,
+    "outputTokens": 324
+   },
+   "large": {
+    "model": "claude-opus-5-6",
+    "text": "Tom, call the printer about the banner, before Thursday (14 January)\nAna, write the banner text, first thing tomorrow (Tuesday 12 January if the notes were written on the day of the meeting)\nNot stated, book the van, not stated",
+    "cut": false,
+    "inputTokens": 215,
+    "outputTokens": 194
+   }
+  }
+ },
+ {
+  "id": "product-text",
+  "title": "Write a product text",
+  "task": "Write a short product text for our online shop, 50 to 70 words, for people who know nothing about coffee. Facts: hand coffee grinder, steel burrs, 30 g, 18 settings, fits in a rucksack, no battery, 2 year guarantee. Do not invent other facts.",
+  "date": "2026-12-30",
+  "answers": {
+   "medium": {
+    "model": "claude-sonnet-5-6",
+    "text": "Fresh coffee starts with grinding the beans, and this hand grinder makes it simple. Put in up to 30 g of beans and turn the handle. Steel burrs, the two parts that crush the beans, do the work. Choose from 18 settings, from finer to coarser grounds, to suit how you brew. It needs no battery, fits in a rucksack and has a 2 year guarantee.",
+    "cut": false,
+    "inputTokens": 166,
+    "outputTokens": 257
+   },
+   "small": {
+    "model": "claude-haiku-5-5",
+    "text": "New to coffee? This hand coffee grinder makes it easy to grind your own beans at home. Its steel burrs do the work, and 18 settings let you choose the grind size. At just 30 g, it fits in your rucksack, so you can take it anywhere. It needs no battery, only your hand. Enjoy a 2 year guarantee.",
+    "cut": false,
+    "inputTokens": 166,
+    "outputTokens": 1262
+   },
+   "large": {
+    "model": "claude-opus-5-6",
+    "text": "New to coffee? This hand grinder turns whole beans into ground coffee, ready to brew. Just add beans and turn the handle. The grinding parts, called burrs, are made of steel. Choose from 18 settings, from fine to coarse, to suit the way you make coffee. It holds up to 30 g of beans, needs no battery and fits in a rucksack. Includes a 2 year guarantee.",
+    "cut": false,
+    "inputTokens": 166,
+    "outputTokens": 133
+   }
+  }
+ }
+]

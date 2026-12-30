@@ -14,8 +14,7 @@ def route(text: str, **shape: object) -> tuple[str, list[str]]:
     return decision.tier, [r.id for r in decision.reasons]
 
 
-def test_shared_fixture_matches_the_python_rules() -> None:
-    """The website's tests read the same file, so both copies must agree with it."""
+def test_recorded_decisions_are_unchanged() -> None:
     assert json.loads(FIXTURE.read_text(encoding="utf-8")) == build()
 
 

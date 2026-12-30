@@ -1,0 +1,277 @@
+{
+ "about": {
+  "dates": [
+   "2026-12-30"
+  ],
+  "requests": 144,
+  "tasks": 48,
+  "wrong_answers": 0,
+  "models": {
+   "small": "claude-haiku-5-5",
+   "medium": "claude-sonnet-5-6",
+   "large": "claude-opus-5-6"
+  },
+  "prices_usd_per_million": {
+   "small": [
+    0.1,
+    0.5
+   ],
+   "medium": [
+    2,
+    10
+   ],
+   "large": [
+    4,
+    20
+   ]
+  },
+  "price_source": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "price_date": "2026-12-30",
+  "output_limits": {
+   "small": 8000,
+   "medium": 8000,
+   "large": 16000
+  },
+  "input_tokens": "estimated from the text at 4 characters per token, because the endpoint adds about 600 tokens of its own to every prompt",
+  "output_tokens": "as reported by the endpoint, reasoning tokens included"
+ },
+ "strategies": {
+  "always_small": {
+   "passed": 47,
+   "tasks": 48,
+   "pass_rate_ci95": [
+    0.891,
+    0.9963
+   ],
+   "usd_per_1000": 0.4777,
+   "usd_per_1000_ci95": [
+    0.2925,
+    0.7102
+   ],
+   "versus_small_first": {
+    "usd_per_1000": -0.7735,
+    "ci95": [
+     -2.3206,
+     0
+    ]
+   }
+  },
+  "always_medium": {
+   "passed": 48,
+   "tasks": 48,
+   "pass_rate_ci95": [
+    0.9259,
+    1
+   ],
+   "usd_per_1000": 3.7447,
+   "usd_per_1000_ci95": [
+    2.336,
+    5.6897
+   ],
+   "versus_small_first": {
+    "usd_per_1000": 2.4935,
+    "ci95": [
+     1.6913,
+     3.4206
+    ]
+   }
+  },
+  "always_large": {
+   "passed": 48,
+   "tasks": 48,
+   "pass_rate_ci95": [
+    0.9259,
+    1
+   ],
+   "usd_per_1000": 7.0457,
+   "usd_per_1000_ci95": [
+    4.8948,
+    9.5762
+   ],
+   "versus_small_first": {
+    "usd_per_1000": 5.7945,
+    "ci95": [
+     4.1333,
+     7.6977
+    ]
+   }
+  },
+  "router": {
+   "passed": 48,
+   "tasks": 48,
+   "pass_rate_ci95": [
+    0.9259,
+    1
+   ],
+   "usd_per_1000": 4.0556,
+   "usd_per_1000_ci95": [
+    2.1029,
+    6.4242
+   ],
+   "versus_small_first": {
+    "usd_per_1000": 2.8043,
+    "ci95": [
+     1.3471,
+     4.4849
+    ]
+   }
+  },
+  "router_escalation": {
+   "passed": 48,
+   "tasks": 48,
+   "pass_rate_ci95": [
+    0.9259,
+    1
+   ],
+   "usd_per_1000": 4.0556,
+   "usd_per_1000_ci95": [
+    2.1029,
+    6.4242
+   ],
+   "versus_small_first": {
+    "usd_per_1000": 2.8043,
+    "ci95": [
+     1.3471,
+     4.4849
+    ]
+   }
+  },
+  "small_first_escalation": {
+   "passed": 48,
+   "tasks": 48,
+   "pass_rate_ci95": [
+    0.9259,
+    1
+   ],
+   "usd_per_1000": 1.2513,
+   "usd_per_1000_ci95": [
+    0.2943,
+    3.0459
+   ],
+   "versus_small_first": {
+    "usd_per_1000": 0,
+    "ci95": [
+     0,
+     0
+    ]
+   }
+  },
+  "oracle": {
+   "passed": 48,
+   "tasks": 48,
+   "pass_rate_ci95": [
+    0.9259,
+    1
+   ],
+   "usd_per_1000": 1.1678,
+   "usd_per_1000_ci95": [
+    0.2943,
+    2.7955
+   ],
+   "versus_small_first": {
+    "usd_per_1000": -0.0835,
+    "ci95": [
+     -0.2504,
+     0
+    ]
+   }
+  }
+ },
+ "examples": [
+  {
+   "id": "refund-policy",
+   "benchmarkId": "medium-15",
+   "title": "Apply a refund policy",
+   "task": "Policy: refunds are possible within 30 days of delivery. Opened software is never refundable. Members get 15 extra days. Items over 200 euros need a manager's approval. Today is 20 June 2026. Decide for each case refund, reject or approval: (1) member, opened headphones, 80 euros, delivered 10 May; (2) non-member, sealed software, 250 euros, delivered 1 June; (3) member, opened software, 40 euros, delivered 18 June. Give the three decisions separated by commas.",
+   "date": "2026-12-30",
+   "answers": {
+    "small": {
+     "model": "claude-haiku-5-5",
+     "text": "Case 1 is within the 45-day member window (41 days) and the headphones are not software, so it is a refund. Case 2 is within the 30-day window (19 days) and sealed, but at 250 euros it needs manager approval. Case 3 is opened software, which is never refundable, so it is rejected.\n\nANSWER: refund, approval, reject",
+     "cut": false,
+     "inputTokens": 151,
+     "outputTokens": 466
+    },
+    "medium": {
+     "model": "claude-sonnet-5-6",
+     "text": "The three decisions are refund, approval, reject.\n\n1. **Refund:** the headphones were delivered 41 days ago, within the member's 45-day window. The opened-item exclusion applies only to software, and 80 euros is under the approval limit.\n2. **Approval:** the software is sealed and was delivered 19 days ago, within 30 days, but 250 euros needs a manager's approval.\n3. **Reject:** opened software is never refundable.\n\nANSWER: refund, approval, reject",
+     "cut": false,
+     "inputTokens": 151,
+     "outputTokens": 272
+    },
+    "large": {
+     "model": "claude-opus-5-6",
+     "text": "The task sets today's date as 20 June 2026, so I use that for each case.\n\n1. **Member, opened headphones, 80 euros, delivered 10 May:** From 10 May to 20 June is 41 days (21 days left in May plus 20 in June). Members have 30 + 15 = 45 days, so this is within the window. The opened-item rule covers only software, and the price is under 200 euros. Decision: refund.\n\n2. **Non-member, sealed software, 250 euros, delivered 1 June:** 19 days have passed, which is within the 30-day window. The software is sealed, so it is refundable, but the price is over 200 euros and needs a manager's approval. Decision: approval.\n\n3. **Member, opened software, 40 euros, delivered 18 June:** Only 2 days have passed, but opened software is never refundable. Decision: reject.\n\nANSWER: refund, approval, reject",
+     "cut": false,
+     "inputTokens": 151,
+     "outputTokens": 293
+    }
+   }
+  },
+  {
+   "id": "order-email",
+   "benchmarkId": "medium-06",
+   "title": "Turn an order email into JSON",
+   "check": {
+    "json": true,
+    "contains": "",
+    "maxLength": ""
+   },
+   "task": "Extract the order as JSON with the keys customer (string), items (array of objects with sku, qty as a number and price as a number) and express (boolean). Prices must be per unit.\n'Hi, Tal here from Fjord Foods. We need 4 of SKU A-19 at 12 euros each and two dozen B-7, 48 euros for the lot. No rush on this one.'",
+   "date": "2026-12-30",
+   "answers": {
+    "small": {
+     "model": "claude-haiku-5-5",
+     "text": "{\"customer\": \"Fjord Foods\", \"items\": [{\"sku\": \"A-19\", \"qty\": 4, \"price\": 12}, {\"sku\": \"B-7\", \"qty\": 24, \"price\": 2}], \"express\": false}",
+     "cut": false,
+     "inputTokens": 95,
+     "outputTokens": 235
+    },
+    "medium": {
+     "model": "claude-sonnet-5-6",
+     "text": "{\"customer\":\"Fjord Foods\",\"items\":[{\"sku\":\"A-19\",\"qty\":4,\"price\":12},{\"sku\":\"B-7\",\"qty\":24,\"price\":2}],\"express\":false}",
+     "cut": false,
+     "inputTokens": 95,
+     "outputTokens": 65
+    },
+    "large": {
+     "model": "claude-opus-5-6",
+     "text": "{\"customer\": \"Fjord Foods\", \"items\": [{\"sku\": \"A-19\", \"qty\": 4, \"price\": 12}, {\"sku\": \"B-7\", \"qty\": 24, \"price\": 2}], \"express\": false}",
+     "cut": false,
+     "inputTokens": 95,
+     "outputTokens": 73
+    }
+   }
+  },
+  {
+   "id": "invoice-total",
+   "benchmarkId": "medium-05",
+   "title": "Work out an invoice total (German)",
+   "task": "Berechne den Bruttobetrag der Rechnung in Euro: 3 Stühle zu je 49,90 EUR netto (19 % USt), 12 Bücher zu je 8,00 EUR netto (7 % USt) und ein Rabatt von 10 % auf den gesamten Bruttobetrag. Runde erst am Ende auf zwei Nachkommastellen und schreibe die Zahl mit Punkt.",
+   "date": "2026-12-30",
+   "answers": {
+    "small": {
+     "model": "claude-haiku-5-5",
+     "text": "Die Bruttobeträge werden einzeln berechnet, dann addiert und erst am Ende gerundet.\n\n- Stühle: 3 × 49,90 = 149,70 EUR netto; mit 19 % USt brutto 149,70 × 1,19 = 178,143 EUR\n- Bücher: 12 × 8,00 = 96,00 EUR netto; mit 7 % USt brutto 96,00 × 1,07 = 102,72 EUR\n- Gesamtbrutto vor Rabatt: 178,143 + 102,72 = 280,863 EUR\n- Nach 10 % Rabatt: 280,863 × 0,9 = 252,7767 EUR\n- Gerundet: 252,78 EUR\n\nANSWER: 252.78",
+     "cut": false,
+     "inputTokens": 101,
+     "outputTokens": 440
+    },
+    "medium": {
+     "model": "claude-sonnet-5-6",
+     "text": "Zuerst werden die Bruttobeträge je Position berechnet, dann wird der Rabatt auf die Summe angewendet.\n\n| Position | Netto | USt | Brutto |\n|---|---|---|---|\n| 3 Stühle zu je 49,90 EUR | 149,70 EUR | 19 % | 178,143 EUR |\n| 12 Bücher zu je 8,00 EUR | 96,00 EUR | 7 % | 102,72 EUR |\n| **Summe** | 245,70 EUR | | 280,863 EUR |\n\nNach 10 % Rabatt: 280,863 × 0,9 = 252,7767 EUR, gerundet **252.78 EUR**.\n\nANSWER: 252.78",
+     "cut": false,
+     "inputTokens": 101,
+     "outputTokens": 250
+    },
+    "large": {
+     "model": "claude-opus-5-6",
+     "text": "**Stühle:** 3 × 49,90 = 149,70 EUR netto; × 1,19 = 178,143 EUR brutto\n\n**Bücher:** 12 × 8,00 = 96,00 EUR netto; × 1,07 = 102,72 EUR brutto\n\n**Summe brutto:** 178,143 + 102,72 = 280,863 EUR\n\n**Nach 10 % Rabatt:** 280,863 × 0,90 = 252,7767 EUR, gerundet 252.78 EUR\n\nANSWER: 252.78",
+     "cut": false,
+     "inputTokens": 101,
+     "outputTokens": 186
+    }
+   }
+  }
+ ]
+}

@@ -22,13 +22,16 @@ model as classifier would add cost and delay to every request to beat a baseline
 
 **When to revisit:** With a few hundred of your own prompts where the small model fails on some.
 
-## 3. Rules are data, shared by Python and the browser
+## 3. The website asks the visitor for the verdict, not a model
 
-**Why:** One JSON file drives the gateway and the website, and 148 recorded decisions fail the tests
-of whichever side drifts. Points are whole numbers and patterns run on lower-case text with ASCII
-classes, because Python and JavaScript differ in rounding and in Unicode matching.
+**Why:** Whether a reply is good enough depends on the visitor's customers and risk. A model as judge
+would add cost, prefer some styles and turn an opinion into a number that looks measured. The page
+does the part that is certain: it adds up costs and applies the visitor's own choice.
 
-**Rejected:** Calling the Python service from the website. It would need a server and could go down.
+**Rejected:** An automatic quality score, and any claim that one good answer proves a model fits.
+
+**Shared with the gateway:** The mechanical checks (empty, invalid JSON, missing text) exist in Python
+and TypeScript. `tests/fixtures/check_cases.json` fails the tests of whichever side drifts.
 
 ## 4. Reserve the worst case, then book the real cost
 
@@ -73,3 +76,50 @@ gateway and a stand-in endpoint on real ports, inject faults such as cut streams
 and use the official OpenAI client. Demo mode uses the same stand-in, so it is covered too.
 
 **Rejected:** Mocking the model client, as the first version did. A mock streams perfectly.
+
+## 9. One request for all answers, with almost nothing for the caller to choose
+
+**Why:** Free text plus a paid model invites abuse. The route takes `task`, up to 4,000
+characters, and optionally `sizes`, which can leave out one of the three fixed models. It refuses every
+other field. Instruction, model names and output limit are fixed on the server. The calls run inside one counted request that streams each answer when it is ready.
+
+**Rejected:** One request per model. Each follow-up would need a signed token to prove that the run was
+counted, and a token without server-side memory can be replayed until it expires.
+
+**Cost:** All answers must fit in the 60 seconds the host allows for a request.
+
+## 10. Plain text instead of structured output for the comparison
+
+**Why:** The cost estimate uses the reported token counts, and a JSON wrapper would change them. An
+answer that hits the length limit is also a result worth showing ("cut off here"), while a cut-off
+JSON object can only be thrown away.
+
+**Rejected:** The JSON helper that the other parts of the shared server code use.
+
+## 11. No price is better than a guessed price
+
+**Why:** Prices for the same open model differ between hosts and on third-party lists. A wrong default
+would silently decide the recommendation. Only prices read on the provider's own page are filled in.
+
+**Rejected:** Average or "typical" prices, and prices from comparison sites.
+
+## 12. The interface is a familiar kind of tool, not a designed page
+
+**Why:** The first two versions explained the project first and looked like a poster. People who compare
+models know rooms with several models side by side, a shared prompt box and a dense request log. Following
+that layout means nobody has to learn the page. Costs sit in a foot of equal height, so three numbers can
+be compared in one look, and every comparison lands in the results without a "save" step.
+
+**Rejected:** A separate table that the visitor had to fill by hand. It was forgotten, and it held five
+tasks. Also rejected: a recommendation before the visitor has judged anything. The price alone cannot
+say whether an answer is good enough.
+
+**Cost:** On a small laptop the answers scroll inside their columns, because numbers and prompt box stay
+in view.
+
+## 13. Time is shown only when it was measured
+
+**Why:** The server measures each call of a live run and the page shows it under the answer. The saved
+examples were recorded through an endpoint with start-up time of its own, so they say "Not recorded".
+
+**Rejected:** Tokens per second and speed rankings. One call says little about how fast a model is.

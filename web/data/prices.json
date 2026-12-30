@@ -1,0 +1,8 @@
+{
+  "about": "US dollars per million tokens, read from the provider's own price page. A model that is not listed here is shown as 'Price not set'.",
+  "models": [
+    { "model": "claude-haiku-5-5", "input": 0.1, "output": 0.5, "source": "https://platform.claude.com/docs/en/about-claude/pricing", "date": "2026-12-30" },
+    { "model": "claude-sonnet-5-6", "input": 2, "output": 10, "source": "https://platform.claude.com/docs/en/about-claude/pricing", "date": "2026-12-30" },
+    { "model": "claude-opus-5-6", "input": 4, "output": 20, "source": "https://platform.claude.com/docs/en/about-claude/pricing", "date": "2026-12-30" }
+  ]
+}

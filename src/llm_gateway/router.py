@@ -1,9 +1,8 @@
 """Decides which model tier a request goes to, and says why.
 
-The rules are data (`router_rules.json`) and this module only evaluates them. The website runs
-the same file through a TypeScript copy of this evaluator, and `tests/fixtures/router_cases.json`
-holds both copies to the same results. To keep that possible, patterns are matched on lower-cased
-text with ASCII character classes, and all points are whole numbers.
+The rules are data (`router_rules.json`) and this module only evaluates them. Recorded decisions in
+`tests/fixtures/router_cases.json` show every effect of a change. Patterns are matched on
+lower-cased text with ASCII character classes, and all points are whole numbers.
 """
 
 from __future__ import annotations

@@ -1,0 +1,113 @@
+[
+ {
+  "text": "Fine.",
+  "wants_json": false,
+  "must_include": [],
+  "problem": null
+ },
+ {
+  "text": "",
+  "wants_json": false,
+  "must_include": [],
+  "problem": "empty"
+ },
+ {
+  "text": " \n\t ",
+  "wants_json": true,
+  "must_include": [
+   "x"
+  ],
+  "problem": "empty"
+ },
+ {
+  "text": "{\"a\": 1}",
+  "wants_json": true,
+  "must_include": [],
+  "problem": null
+ },
+ {
+  "text": "[1, 2]\n",
+  "wants_json": true,
+  "must_include": [],
+  "problem": null
+ },
+ {
+  "text": "12",
+  "wants_json": true,
+  "must_include": [],
+  "problem": null
+ },
+ {
+  "text": "```json\n{\"a\": 1}\n```",
+  "wants_json": true,
+  "must_include": [],
+  "problem": "json"
+ },
+ {
+  "text": "Here it is: {\"a\": 1}",
+  "wants_json": true,
+  "must_include": [],
+  "problem": "json"
+ },
+ {
+  "text": "{'a': 1}",
+  "wants_json": true,
+  "must_include": [],
+  "problem": "json"
+ },
+ {
+  "text": "{\"a\": 1,}",
+  "wants_json": true,
+  "must_include": [],
+  "problem": "json"
+ },
+ {
+  "text": "{\"a\": \"Größe\"}",
+  "wants_json": true,
+  "must_include": [
+   "Größe"
+  ],
+  "problem": null
+ },
+ {
+  "text": "Total: 252.78 EUR",
+  "wants_json": false,
+  "must_include": [
+   "252.78"
+  ],
+  "problem": null
+ },
+ {
+  "text": "Total: 252,78 EUR",
+  "wants_json": false,
+  "must_include": [
+   "252.78"
+  ],
+  "problem": "missing"
+ },
+ {
+  "text": "total",
+  "wants_json": false,
+  "must_include": [
+   "Total"
+  ],
+  "problem": "missing"
+ },
+ {
+  "text": "one two",
+  "wants_json": false,
+  "must_include": [
+   "one",
+   "three"
+  ],
+  "problem": "missing"
+ },
+ {
+  "text": "{\"a\": 1}",
+  "wants_json": true,
+  "must_include": [
+   "b"
+  ],
+  "problem": "missing"
+ }
+]
