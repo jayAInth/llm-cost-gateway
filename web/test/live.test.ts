@@ -201,7 +201,7 @@ test("a model that never answers leaves time for the next one", async () => {
   m.close();
 }, 12_000);
 test("says busy when every model is full", async () => {
-  const m = await models((_, r) => r.writeHead(429).end("{}"));
+  const m = await models((_, r) => r.writeHead(429, { "retry-after": "60" }).end("{}"));
   await expect(ask()).rejects.toMatchObject({ code: "model_busy" });
   expect(m.asked).toEqual(["m", "second", "third"]);
   m.close();

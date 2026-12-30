@@ -96,7 +96,7 @@ export class Tries {
     const [soonest] = [...this.busy].sort((a, b) => wait(a) - wait(b));
     if (!soonest || this.waits >= 3) return undefined;
     const ms = wait(soonest);
-    if (ms > 15_000 || Date.now() + ms > this.deadline - 6_000) return undefined;
+    if (ms > 25_000 || Date.now() + ms > this.deadline - 6_000) return undefined;
     this.waits++;
     await pause(ms + 250, this.signal);
     return soonest;
