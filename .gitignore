@@ -1,101 +1,12 @@
-# Python
+.venv/
 __pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
 *.egg-info/
-.installed.cfg
-*.egg
-
-# Virtual environments
-.env
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
-
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
-
-# Testing
-.coverage
 .pytest_cache/
-htmlcov/
-.tox/
-.nox/
-
-# Type checking
 .mypy_cache/
-.dmypy.json
-dmypy.json
-
-# Documentation
-docs/_build/
-
-# Jupyter
-.ipynb_checkpoints
-
-# OS
+.ruff_cache/
+.env
+gateway.db*
+dist/
+node_modules/
+web/dist/
 .DS_Store
-Thumbs.db
-
-# Project specific
-*.log
-logs/
-*.db
-*.sqlite
-benchmark_results.json
-
-# Node (dashboard)
-dashboard/node_modules/
-dashboard/.next/
-dashboard/out/
-dashboard/.env.local
-dashboard/.env*.local
-
-# Docker
-.docker/
-
-# Kubernetes secrets
-deploy/kubernetes/*-secrets.yaml
-!deploy/kubernetes/secrets.yaml
-
-# Local config overrides
-config/local.yaml
-.env.local
-
-# Security
-*.pem
-*.key
-*.crt
-*.p12
-
-# Infrastructure
-*.tfstate
-*.tfstate.backup
-.terraform/
-
-# System and Temporary
-desktop.ini
-*.bak
-*.tmp
-*.old

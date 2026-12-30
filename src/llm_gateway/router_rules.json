@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "chars_per_token": 4,
+  "guards": {
+    "tools_min_tier": "medium",
+    "images_min_tier": "medium",
+    "small_max_input_tokens": 60000,
+    "medium_max_input_tokens": 400000
+  },
+  "thresholds": { "medium": 3, "large": 7 },
+  "features": [
+    {
+      "id": "simple_task",
+      "points": -3,
+      "max_hits": 1,
+      "reason": "asks for a lookup, label, extraction or conversion",
+      "pattern": "\\b(classify|categori[sz]e|label|extract|translate|convert|spell|capital of|sentiment|which language|uppercase|lowercase|alphabetical|plural|klassifiziere|ordne|extrahiere|nenne|kategorie)\\b"
+    },
+    {
+      "id": "write_code",
+      "points": 3,
+      "max_hits": 1,
+      "reason": "asks for code or a query",
+      "pattern": "\\b(python function|write a function|implement|sql query|write one sql|regular expression|regex|refactor|fix the bug|unit test|schreibe eine funktion)\\b"
+    },
+    {
+      "id": "code_in_prompt",
+      "points": 2,
+      "max_hits": 1,
+      "reason": "contains code to read",
+      "pattern": "```|\\bdef [a-z_]+\\(|\\bcreate table\\b|\\bfor [a-z_]+ in \\b"
+    },
+    {
+      "id": "search_or_optimise",
+      "points": 5,
+      "max_hits": 1,
+      "reason": "needs a search or an optimum",
+      "pattern": "\\b(maximum total|minimum number|minimise|minimize|maximise|maximize|optimal|shortest|longest|how many different|how many ways|how many integers|how many binary|determinant|modulo|remainder when|prove|proof|exact product|maximaler?|minimaler?|k\u00fcrzeste[nr]?|wie viele verschiedene)\\b"
+    },
+    {
+      "id": "step_by_step_state",
+      "points": 4,
+      "max_hits": 1,
+      "reason": "needs many dependent steps",
+      "pattern": "\\b(simulate|after all steps|each step|puzzle|each of the (four|five|six)|streak|precedence|consecutive|deduce|schedule|schrittweise)\\b"
+    },
+    {
+      "id": "constraint",
+      "points": 1,
+      "max_hits": 4,
+      "reason": "states constraints",
+      "pattern": "\\b(must|exactly|at least|at most|no more than|only if|without|except|unless|never|genau|mindestens|h\u00f6chstens|ohne|au\u00dfer)\\b"
+    },
+    {
+      "id": "calculation",
+      "points": 2,
+      "max_hits": 1,
+      "reason": "asks for a calculation",
+      "pattern": "\\b(calculate|compute|how much|how long|probability|percent|average|total|berechne|wie viel|gesamtbetrag|bruttobetrag)\\b"
+    },
+    {
+      "id": "many_numbers",
+      "points": 2,
+      "min_hits": 8,
+      "max_hits": 1,
+      "reason": "contains eight or more numbers",
+      "pattern": "[0-9][0-9.,:]*"
+    }
+  ],
+  "length": [
+    { "min_tokens": 300, "points": 1, "reason": "prompt is over 300 tokens" },
+    { "min_tokens": 1500, "points": 2, "reason": "prompt is over 1,500 tokens" }
+  ]
+}

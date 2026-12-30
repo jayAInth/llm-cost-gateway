@@ -1,280 +1,176 @@
-# Cost-Control Smart Model Router
+# LLM cost gateway
 
-A production-grade intelligent LLM routing system designed for a German SaaS company processing **100,000+ LLM requests daily**. The router leverages a fast classifier (Phi-4 Mini) to analyze incoming prompts, classify task complexity, and route to cost-optimized model tiers—achieving **82% cost savings** while maintaining **93.8% quality parity**.
+An OpenAI-compatible gateway that answers each prompt with the cheapest model that is good enough,
+keeps every API key inside a budget and records why it chose a model.
 
-The system now supports **Multi-Provider Routing** (OpenAI, Anthropic, Azure) and **Enterprise API Key Management** with budget controls.
+![Results page: cost and quality of six ways to choose a model](docs/screenshot.png)
 
----
+## Quick start
 
-## Value Proposition
+You need [uv](https://docs.astral.sh/uv/). It installs Python 3.12 if necessary.
 
-### Cost Savings Analysis
+```bash
+uv sync
+uv run llm-gateway serve --demo
+```
 
-| Metric | Before | After | Savings |
-|--------|--------|-------|---------|
-| Daily API Cost | €4,200 | €756 | **82%** |
-| Monthly Cost | €126,000 | €22,680 | €103,320 |
-| Annual Savings | - | - | **€1,239,840** |
+Demo mode needs no key and calls no model. Answers are placeholders that start with `[demo]`, but
+routing, budgets, cache, streaming and the decision log are the real code. In a second terminal:
 
-### Performance Metrics
+```bash
+curl http://127.0.0.1:8000/v1/chat/completions \
+  -H "Authorization: Bearer demo-key" \
+  -d '{"model": "auto", "messages": [{"role": "user", "content": "What is the capital of Peru?"}]}'
 
-- **Routing Accuracy**: 94.2% correct tier assignment
-- **Classification Latency**: <15ms (P99)
-- **End-to-End Latency**: <100ms overhead
-- **Quality Retention**: 93.8% vs. always-large baseline
-- **Cache Hit Rate**: 34% (semantic similarity matching)
+curl http://127.0.0.1:8000/v1/gateway/decisions -H "Authorization: Bearer demo-key"
+```
 
----
+### With real models
 
-## Architecture Overview
+```bash
+export LLM_BASE_URL=https://api.example.com/v1   # any OpenAI-compatible endpoint
+export LLM_API_KEY=...
+export LLM_MODEL_SMALL=... LLM_MODEL_MEDIUM=... LLM_MODEL_LARGE=...
+
+uv run llm-gateway keys create my-app --monthly-budget-usd 5
+uv run llm-gateway serve
+```
+
+`LLM_MODEL` sets one model for all tiers. Prices, timeouts and output limits are in
+[`default_config.toml`](src/llm_gateway/default_config.toml). Copy it, set the prices of your
+models (budgets depend on them) and start with `--config my-gateway.toml`. Tiers can use different
+providers.
+
+Existing OpenAI clients only need a new base URL:
+
+```python
+client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="gw_...")
+client.chat.completions.create(
+    model="auto",  # or "small", "medium", "large" to pin a tier
+    messages=[{"role": "user", "content": "..."}],
+    extra_body={"gateway": {"min_tier": "medium", "must_include": ["ANSWER:"]}},  # optional
+)
+```
+
+### With Docker
+
+```bash
+docker build -t llm-gateway .
+docker run -p 127.0.0.1:8000:8000 llm-gateway serve --demo --host 0.0.0.0
+```
+
+For live mode, pass the `LLM_*` variables with `-e` and mount a volume on `/data` for the database.
+
+## How it works
 
 ```mermaid
-graph TD
-    Client[Client Request] --> Gateway[FastAPI Gateway]
-    Gateway --> Auth[API Key Auth & Rate Limit]
-    Auth --> Classifier[Phi-4 Mini Classifier]
-    Classifier --> Decision[Routing Engine]
-    
-    Decision -->|Cache Hit| Redis[(Redis Semantic Cache)]
-    Redis --> Gateway
-    
-    Decision -->|Miss| ProviderPool[Provider Pool]
-    
-    subgraph "Model Tiers"
-        Small["Small Tier (8B / GPT-4o-mini)"]
-        Medium["Medium Tier (17B / GPT-4o)"]
-        Large["Large Tier (70B / Claude Sonnet)"]
-    end
-    
-    ProviderPool -->|Strategy: Budget Aware| Small
-    ProviderPool -->|Strategy: Least Spend| Medium
-    ProviderPool -->|Strategy: Round Robin| Large
-    
-    Small --> Postgres[(PostgreSQL Logs)]
-    Medium --> Postgres
-    Large --> Postgres
-    
-    Postgres --> Dashboard[Next.js Dashboard]
+flowchart LR
+    A[Request] --> B[Check key] --> C[Choose tier<br/>and note why] --> D{In cache?}
+    D -- yes --> Z[Answer]
+    D -- no --> E[Reserve the<br/>worst-case cost] --> F[Call the model]
+    F -- error or timeout --> G[Next tier]
+    F --> H{Usable?}
+    H -- no --> G
+    G --> E
+    H -- yes --> I[Book the real cost,<br/>log the decision] --> Z
 ```
 
----
+- **Choosing.** The default policy, `small_first`, starts at the small tier. The other one,
+  `rules`, scores the prompt text with [weighted rules](src/llm_gateway/router_rules.json).
+  Requests with tools, images or very long input start higher under both.
+- **Escalation.** An answer is unusable if it is empty, cut off by the gateway's own limit, broken
+  JSON when JSON was asked for, a malformed tool call or missing a required text. Refusals are not
+  escalated. Timeouts, rate limits and server errors move on to another tier as well.
+- **Budgets.** Before each call the gateway reserves the most it could cost, in one SQLite
+  transaction, so parallel requests cannot overspend together. Without enough budget the answer is
+  status 402 and no model is called.
+- **Cache.** The key covers the API key, the configured models and the whole request body. Answers
+  are never shared between API keys.
+- **Streaming and tools** pass through. A stream can change tiers only before its first event.
+- **Records.** `GET /v1/gateway/decisions` shows reasons, attempts, tokens and cost without the
+  prompt text. `POST /v1/gateway/route` explains a choice without calling a model. Traces use the
+  OpenTelemetry GenAI names once `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
 
-## Features
+## Measured results
 
-### Smart Classification
-- **Phi-4 Mini** based complexity analysis (<15ms).
-- **Hybrid Routing**: Combines regex rules, lexical features, and LLM classification.
-- **Failover**: Automatic downgrade/upgrade based on confidence and health.
+48 synthetic tasks with answers that code can check (exact values, JSON, SQL results, unit tests),
+each sent once to three models on 2026-12-30: `claude-haiku-5-5` (small), `claude-sonnet-5-6`
+(medium) and `claude-opus-5-6` (large), through an OpenAI-compatible endpoint. 144 requests.
 
-### Multi-Provider Support
-- **Modes**: 
-    - `vllm`: Self-hosted open weights models.
-    - `cloud`: External providers (OpenAI, Anthropic, Azure).
-    - `hybrid`: Mix of local and cloud.
-- **Key Strategies**: `round_robin`, `least_spend`, `budget_aware`, `rate_limit_aware`.
+| Strategy | Solved (95% interval) | Estimated cost per 1,000 prompts (95% interval) |
+|---|---|---|
+| **Small first, then check (default)** | 48 of 48 (92.6-100%) | $1.25 ($0.29-3.05) |
+| Always small | 47 of 48 (89.1-99.6%) | $0.48 ($0.29-0.71) |
+| Always medium | 48 of 48 (92.6-100%) | $3.74 ($2.34-5.69) |
+| Prompt rules, then check | 48 of 48 (92.6-100%) | $4.06 ($2.10-6.42) |
+| Always large | 48 of 48 (92.6-100%) | $7.05 ($4.89-9.58) |
+| Oracle (hindsight) | 48 of 48 (92.6-100%) | $1.17 ($0.29-2.80) |
 
-### Enterprise API Key Management
-- **Budget Control**: Monthly/Daily limits per key.
-- **Rate Limiting**: Custom RPM/TPM limits.
-- **Usage Tracking**: Granular tracking of spend/tokens per key.
+**The prompt router lost.** It cost $2.80 more per 1,000 prompts than starting small (95% interval
+$1.35-4.48) and more than always using the medium model, with the same quality. On the 24 held-out
+tasks the gap was $3.36 ($1.11-6.36). That is why it is not the default.
 
-### GDPR Compliance
-- **PII Detection**: Automatic scanning/redaction.
-- **Pseudonymization**: Hashed user IDs.
-- **Audit Logs**: Immutable logs of all data access.
+What this does not show:
 
----
-
-## Technology Stack
-
-### Backend
-- **Framework**: FastAPI (async, high-performance)
-- **Classifier Model**: Phi-4 Mini (3.8B params)
-- **Model Serving**: vLLM or Multi-Provider Pool
-- **Caching**: Redis with semantic similarity (sentence-transformers)
-
-### Data Layer
-- **Primary DB**: PostgreSQL 16 with TimescaleDB extension
-- **Schemas**: Request Logs, API Keys, Metrics, Audit Logs
-- **Cache**: Redis 7.x
-
-### Frontend
-- **Framework**: Next.js 14 (App Router)
-- **UI**: Tailwind CSS, Recharts, Tremor
-
-### Infrastructure
-- **Containerization**: Docker Multi-stage
-- **Orchestration**: Kubernetes (Helm)
-- **Monitoring**: Prometheus + Grafana
-
----
-
-## Classification Strategy
-
-| Category | Description | Assigned Tier | Cost/1K |
-|----------|-------------|---------------|---------|
-| `SIMPLE` | Greetings, yes/no, basic facts | Small (8B) | €0.002 |
-| `MODERATE` | Summaries, translations, Q&A | Medium (17B) | €0.008 |
-| `COMPLEX` | Coding, analysis, creative | Large (70B) | €0.025 |
-
----
-
-## Database Schema
-
-The system uses a robust relational schema for tracking and compliance.
-
-### Core Tables
-- **`request_logs`**: Detailed log of every inference request, including prompt hash, classification result, routing decision, cost, and latency.
-- **`api_keys`**: Internal and provider API key configurations with limits and budgets.
-- **`provider_api_keys`**: Pool of external provider keys for load balancing.
-- **`key_usage_logs`**: Ledger of token usage and cost per key execution.
-- **`cost_metrics`**: Aggregated views for dashboard performance.
-- **`gdpr_audit_logs`**: Immutable audit trail of data access requests.
-
----
-
-## Configuration
-
-The system is configured via environment variables.
-
-### Core Settings
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `PROVIDER_MODE` | `vllm`, `cloud`, or `hybrid` | `vllm` |
-| `DATABASE_URL` | PostgreSQL connection string | `postgresql://...` |
-| `REDIS_URL` | Redis connection string | `redis://...` |
-| `COST_OPTIMIZATION_MODE` | `aggressive`, `balanced`, `quality` | `balanced` |
-
-### Provider Configuration (Cloud Mode)
-| Variable | Description |
-|----------|-------------|
-| `OPENAI_API_KEYS` | Comma-separated list of OpenAI keys |
-| `ANTHROPIC_API_KEYS` | Comma-separated list of Anthropic keys |
-| `KEY_SELECTION_STRATEGY` | `budget_aware`, `least_spend`, `round_robin` |
-| `SMALL_TIER_PROVIDER` | Provider for small tier (e.g. `openai`) |
-| `LARGE_TIER_PROVIDER` | Provider for large tier (e.g. `anthropic`) |
-
-### Limits & Budgets
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `RATE_LIMIT_ENABLED` | Enable global rate limiting | `True` |
-| `ANONYMIZE_LOGS` | Hash user IDs and prompts | `True` |
-| `DATA_RETENTION_DAYS` | Days to keep logs | `90` |
-
-See `.env.example` for full configuration options.
-
----
-
-## Quick Start
-
-### Prerequisites
-- Python 3.10+
-- PostgreSQL 16+
-- Redis 7+
-- (Optional) Docker
-
-### Local Development
+- **The tasks were too easy.** Every one of the 144 answers was correct. The test cannot say where
+  the small model starts to fail, only that it did not fail here.
+- The table applies the gateway's default output limits to the saved answers afterwards. That
+  affects one task: the small model used 22,270 tokens for it, above its limit of 8,000. Without
+  limits, always small and small first are the same: 48 of 48 for $0.63.
+- Escalation cannot see a wrong answer that looks normal. If your small model makes such mistakes,
+  use `rules`, `min_tier` or a pinned tier, and measure it.
+- Tasks and rules have the same author, which should favour the rules.
+- Costs are estimates: reported output tokens, and input tokens counted as 4 characters each because
+  the endpoint adds about 600 tokens of its own, times the
+  [list prices](https://platform.claude.com/docs/en/about-claude/pricing) of 2026-12-30.
 
 ```bash
-# Clone
-git clone https://github.com/company/cost-control-router.git
-cd cost-control-router
-
-# Setup
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-
-# Start Infrastructure (DB/Redis)
-docker-compose -f deploy/docker/docker-compose.dev.yml up -d
-
-# Configure
-cp .env.example .env
-
-# Run Migrations
-alembic upgrade head
-
-# Start Server
-uvicorn src.api.main:app --reload
+uv run python bench/analyse.py                       # recompute from saved answers, no key needed
+rm bench/results/raw.jsonl && uv run python bench/run.py   # ask the models again (144 requests)
 ```
 
----
+The benchmark runs model-written Python in a separate process with a time limit. That is not a
+sandbox, so use a container for models you do not trust. To test your own workload, replace the
+tasks in [`bench/tasks.py`](bench/tasks.py).
 
-## API Usage
+### Semantic cache
 
-### Chat Completion
+It is off, and I would leave it off. Embeddings rate "before surgery" and "after surgery" as almost
+the same question. On 20 difficult hand-written pairs that were not used to build the check, a
+similarity of 0.95 plus a check for changed numbers, negations and names gave 6 of 10 useful hits and
+1 of 10 wrong ones. At 0.97 it was 4 useful and 0 wrong, and that is the setting, chosen after seeing
+these numbers. Reproduce with `uv run --extra semantic python bench/semantic.py` (downloads an
+open embedding model). To use it, set `semantic = true` and send `"gateway": {"cache": "semantic"}`.
 
-Standard OpenAI-compatible endpoint.
+## Website
+
+`web/` is a static site with the results, a cost calculator, every saved answer and the prompt rules
+running in the browser. It needs Node 24.
 
 ```bash
-curl -X POST http://localhost:8000/v1/chat/completions \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "messages": [{"role": "user", "content": "Explain quantum computing"}],
-    "temperature": 0.7
-  }'
+cd web && npm ci && npm run dev
 ```
 
-### With Routing Debug Info
+`web/amplify.jsonc` holds the AWS Amplify settings (root directory `web`). A shared fixture keeps the browser rules identical to
+the Python ones.
 
-Get details on why a model was chosen.
+## Limits
+
+- One machine, one SQLite file. Several processes can share it, several servers cannot.
+- Budgets use the prices in your config and ignore provider cache discounts and price steps for long
+  prompts. A call that fails or times out is booked as free, although a provider may still charge it.
+- If the provider reports more input tokens than estimated, the last call can slightly exceed a
+  budget.
+- There is no rate limiting and no user interface for keys.
+- Streaming and tool calls are tested against the local stand-in in `demo.py`, not a real provider.
+
+## Development
 
 ```bash
-curl -X POST http://localhost:8000/v1/chat/completions \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "messages": [{"role": "user", "content": "Write a Python script..."}],
-    "include_routing_info": true
-  }'
+uv run ruff check . && uv run mypy && uv run pytest
+cd web && npm run lint && npm test && npm run build
 ```
 
-### Response Example
+The main choices and what was rejected are in [docs/DECISIONS.md](docs/DECISIONS.md).
 
-```json
-{
-  "id": "chatcmpl-123",
-  "model": "meta-llama/Llama-4-Scout-17B-Instruct",
-  "choices": [...],
-  "routing_info": {
-    "classification": "MODERATE",
-    "confidence": 0.89,
-    "assigned_tier": "medium",
-    "cost_saved": 0.012
-  }
-}
-```
-
----
-
-## Benchmarks
-
-### 10,000 Prompt Evaluation
-
-```
-Dataset: Mixed German/English prompts (production sample)
-Duration: 4 hours
-Concurrent users: 50
-
-Results:
-├── Routing Distribution
-│   ├── Small (8B):   62.3% of requests
-│   ├── Medium (17B): 28.1% of requests
-│   └── Large (70B):   9.6% of requests
-│
-├── Cost Analysis
-│   ├── Actual cost:     €127.40
-│   ├── All-large cost:  €708.00
-│   └── Savings:         82.0%
-│
-└── Performance
-    ├── Classification P99: 14ms
-    └── End-to-end P99:    890ms
-```
-
----
-
-## License
-
-MIT License - see [LICENSE](LICENSE) for details.
+[MIT licence](LICENSE)

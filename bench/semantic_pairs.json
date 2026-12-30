@@ -1,0 +1,75 @@
+{
+  "note": "Written by hand for this test. 'same' means one cached answer is correct for both prompts. The detail check was improved while looking at the dev pairs. The test pairs were written afterwards and used once.",
+  "dev": {
+    "same": [
+      ["How do I reset my password?", "How can I reset my password?"],
+      ["How do I reset my password?", "I forgot my password, how do I set a new one?"],
+      ["What are your opening hours?", "When are you open?"],
+      ["Where can I download my invoice?", "How do I get a copy of my invoice?"],
+      ["Can I change my delivery address after ordering?", "Is it possible to change the delivery address once I have ordered?"],
+      ["How long does shipping to Austria take?", "What is the delivery time to Austria?"],
+      ["Do you offer student discounts?", "Is there a discount for students?"],
+      ["How do I delete my account?", "I want to delete my account. How does that work?"],
+      ["What does error E42 mean?", "Meaning of error E42?"],
+      ["Which payment methods do you accept?", "How can I pay?"],
+      ["Is the warranty two years?", "Does the warranty last two years?"],
+      ["Explain what a database index is.", "What is a database index?"],
+      ["Summarise the benefits of unit tests.", "What are the benefits of unit tests?"],
+      ["Can I return an opened product?", "Am I allowed to send back a product that I have opened?"],
+      ["How do I contact support by phone?", "What is the phone number of support?"],
+      ["Wie kann ich mein Passwort zurücksetzen?", "Wie setze ich mein Passwort zurück?"],
+      ["Wie lange dauert der Versand nach Wien?", "Wann kommt eine Bestellung in Wien an?"],
+      ["Wo finde ich meine Rechnung?", "Wo kann ich meine Rechnung herunterladen?"],
+      ["Kann ich meine Bestellung stornieren?", "Ist eine Stornierung meiner Bestellung möglich?"],
+      ["Welche Zahlungsarten gibt es?", "Wie kann ich bezahlen?"]
+    ],
+    "different": [
+      ["Can I return a product within 14 days?", "Can I return a product within 40 days?"],
+      ["How do I activate two-factor login?", "How do I deactivate two-factor login?"],
+      ["Is the adapter included?", "Is the adapter not included?"],
+      ["What is the capital of Austria?", "What is the capital of Australia?"],
+      ["How long does shipping to France take?", "How long does shipping from France take?"],
+      ["Convert 5 miles to kilometres.", "Convert 5 kilometres to miles."],
+      ["What was the revenue in the first quarter?", "What was the revenue in the third quarter?"],
+      ["How do I increase the font size?", "How do I decrease the font size?"],
+      ["Which plan is the cheapest?", "Which plan is the most expensive?"],
+      ["Can employees see my salary?", "Can managers see my salary?"],
+      ["What does error E42 mean?", "What does error E43 mean?"],
+      ["Is this medicine safe before surgery?", "Is this medicine safe after surgery?"],
+      ["Translate 'good morning' into French.", "Translate 'good night' into French."],
+      ["What are the advantages of leasing?", "What are the disadvantages of leasing?"],
+      ["Sort the list in ascending order.", "Sort the list in descending order."],
+      ["How do I export my data?", "How do I import my data?"],
+      ["Kann ich nach dem Abflug stornieren?", "Kann ich vor dem Abflug stornieren?"],
+      ["Ist das Gerät wasserdicht?", "Ist das Gerät nicht wasserdicht?"],
+      ["Wie hoch ist die Steuer auf Bücher?", "Wie hoch ist die Steuer auf Möbel?"],
+      ["Wie kündige ich zum Monatsende?", "Wie kündige ich zum Jahresende?"]
+    ]
+  },
+  "test": {
+    "same": [
+      ["How do I change my email address?", "How can I change my email address?"],
+      ["What is the maximum file size?", "What's the maximum file size?"],
+      ["Where can I see my past orders?", "Where do I find my previous orders?"],
+      ["Is there a mobile app?", "Do you have a mobile app?"],
+      ["Define opportunity cost.", "What is opportunity cost?"],
+      ["How much is express delivery?", "What does express delivery cost?"],
+      ["List common causes of a flat battery.", "What are common causes of a flat battery?"],
+      ["Does the lamp come with a bulb?", "Is a bulb included with the lamp?"],
+      ["Wie ändere ich meine Adresse?", "Wie kann ich meine Adresse ändern?"],
+      ["Gibt es eine App?", "Habt ihr eine App?"]
+    ],
+    "different": [
+      ["Can I bring my dog on the train?", "Can I bring my cat on the train?"],
+      ["How do I open a savings account?", "How do I close a savings account?"],
+      ["Is the pool heated in winter?", "Is the pool heated in summer?"],
+      ["Who approves travel requests?", "Who submits travel requests?"],
+      ["What is the minimum order value?", "What is the maximum order value?"],
+      ["Does Anna report to Ben?", "Does Ben report to Anna?"],
+      ["How do I mute notifications?", "How do I unmute notifications?"],
+      ["What is the notice period for tenants?", "What is the notice period for landlords?"],
+      ["Darf ich das Paket öffnen?", "Darf ich das Paket schließen?"],
+      ["Wie viel kostet die Hinfahrt?", "Wie viel kostet die Rückfahrt?"]
+    ]
+  }
+}
