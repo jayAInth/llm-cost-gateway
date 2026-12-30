@@ -4,6 +4,9 @@ import { Providers, TopBar } from "@/components/top-bar";
 import { SITE, THEME_KEY } from "@/lib/site";
 import "./globals.css";
 
+/** AWS Amplify answers in-app navigation to ready-made pages with a full page, so the browser reloads and loses unsaved work. */
+export const dynamic = "force-dynamic";
+
 const description = "Paste one typical task, compare the answers and the prices of a small, a medium and a large AI model, and see what the cheaper one would save.";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
