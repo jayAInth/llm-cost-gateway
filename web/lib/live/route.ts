@@ -75,6 +75,16 @@ export function liveRoute<S extends z.ZodType, T>(o: {
             /* the reader has gone */
           }
         };
+        // The host ends a request that stays silent for about 25 seconds, and a model can think longer. Readers skip empty lines.
+        const beat = () => {
+          try {
+            out.enqueue(enc.encode("\n"));
+          } catch {
+            /* the reader has gone */
+          }
+        };
+        beat();
+        const alive = setInterval(beat, 5_000);
         if (quota) send({ type: "quota", quota: { limit: quota.limit, remaining: quota.remaining, resetsAt: quota.resetsAt } });
         try {
           const data = await o.run(input, {
@@ -93,6 +103,7 @@ export function liveRoute<S extends z.ZodType, T>(o: {
           }
           send(f);
         }
+        clearInterval(alive);
         try {
           out.close();
         } catch {

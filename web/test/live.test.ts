@@ -132,3 +132,19 @@ test("sealed state cannot be changed, reused elsewhere or kept forever", () => {
   expect(() => open("run", undefined)).toThrow();
   expect(() => open("run", seal("run", 1, -1))).toThrow("expired");
 });
+test("a slow answer keeps the connection open with empty lines", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  try {
+    let finish: (v: { a: string }) => void = () => undefined;
+    const slow = liveRoute({ input: z.object({}), charge: false, run: () => new Promise<{ a: string }>((r) => (finish = r)) });
+    const body = (await slow(req({}))).text();
+    await vi.advanceTimersByTimeAsync(24_000);
+    finish({ a: "late" });
+    const text = await body;
+    expect(text.split("\n").filter((l) => !l.trim()).length).toBeGreaterThanOrEqual(5);
+    expect(text.trim()).toBe('{"type":"result","data":{"a":"late"}}');
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});
