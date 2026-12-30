@@ -1,0 +1,48 @@
+# Copy this file, change it and start with: llm-gateway serve --config my-gateway.toml
+# Prices are US dollars per million tokens. They drive budgets and cost estimates, so keep them
+# current. These three were read from
+# https://platform.claude.com/docs/en/about-claude/pricing on 2026-12-30.
+
+[tiers.small]
+model = "claude-haiku-5-5"
+input_usd_per_million = 0.10
+output_usd_per_million = 0.50
+max_output_tokens = 8000   # used when the caller sets no limit; it bounds the budget reservation
+timeout_seconds = 60
+
+[tiers.medium]
+model = "claude-sonnet-5-6"
+input_usd_per_million = 2.0
+output_usd_per_million = 10.0
+max_output_tokens = 8000
+timeout_seconds = 120
+
+[tiers.large]
+model = "claude-opus-5-6"
+input_usd_per_million = 4.0
+output_usd_per_million = 20.0
+max_output_tokens = 16000
+timeout_seconds = 240
+
+# A tier can live at another provider. The key is read from the named environment variable.
+# base_url = "https://api.example.com/v1"
+# api_key_env = "OTHER_PROVIDER_KEY"
+
+[gateway]
+database = "gateway.db"
+max_attempts = 3                    # upstream calls per request, including escalations
+max_request_bytes = 4000000
+max_tokens_field = "max_tokens"     # some providers want "max_completion_tokens"
+
+[router]
+# "small_first" starts at the small tier and moves up only when an answer is visibly unusable or a
+# model fails. "rules" picks the first tier from the prompt text. In this repository's benchmark
+# small_first was cheaper at the same quality. Measure your own prompts before you change it.
+policy = "small_first"
+
+[cache]
+exact = true
+ttl_seconds = 3600
+semantic = false                    # also needs the "semantic" extra and an opt-in header
+semantic_threshold = 0.97         # see "Semantic cache" in the README before lowering it
+embedding_model = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"

@@ -1,0 +1,668 @@
+{
+ "date": "2026-12-30",
+ "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+ "table": [
+  {
+   "split": "dev",
+   "same_pairs": 20,
+   "different_pairs": 20,
+   "threshold": 0.8,
+   "detail_check": false,
+   "useful_hits": 12,
+   "wrong_hits": 16
+  },
+  {
+   "split": "dev",
+   "same_pairs": 20,
+   "different_pairs": 20,
+   "threshold": 0.8,
+   "detail_check": true,
+   "useful_hits": 8,
+   "wrong_hits": 6
+  },
+  {
+   "split": "dev",
+   "same_pairs": 20,
+   "different_pairs": 20,
+   "threshold": 0.85,
+   "detail_check": false,
+   "useful_hits": 10,
+   "wrong_hits": 13
+  },
+  {
+   "split": "dev",
+   "same_pairs": 20,
+   "different_pairs": 20,
+   "threshold": 0.85,
+   "detail_check": true,
+   "useful_hits": 6,
+   "wrong_hits": 5
+  },
+  {
+   "split": "dev",
+   "same_pairs": 20,
+   "different_pairs": 20,
+   "threshold": 0.9,
+   "detail_check": false,
+   "useful_hits": 10,
+   "wrong_hits": 10
+  },
+  {
+   "split": "dev",
+   "same_pairs": 20,
+   "different_pairs": 20,
+   "threshold": 0.9,
+   "detail_check": true,
+   "useful_hits": 6,
+   "wrong_hits": 3
+  },
+  {
+   "split": "dev",
+   "same_pairs": 20,
+   "different_pairs": 20,
+   "threshold": 0.95,
+   "detail_check": false,
+   "useful_hits": 7,
+   "wrong_hits": 6
+  },
+  {
+   "split": "dev",
+   "same_pairs": 20,
+   "different_pairs": 20,
+   "threshold": 0.95,
+   "detail_check": true,
+   "useful_hits": 5,
+   "wrong_hits": 0
+  },
+  {
+   "split": "dev",
+   "same_pairs": 20,
+   "different_pairs": 20,
+   "threshold": 0.97,
+   "detail_check": false,
+   "useful_hits": 3,
+   "wrong_hits": 4
+  },
+  {
+   "split": "dev",
+   "same_pairs": 20,
+   "different_pairs": 20,
+   "threshold": 0.97,
+   "detail_check": true,
+   "useful_hits": 2,
+   "wrong_hits": 0
+  },
+  {
+   "split": "test",
+   "same_pairs": 10,
+   "different_pairs": 10,
+   "threshold": 0.8,
+   "detail_check": false,
+   "useful_hits": 10,
+   "wrong_hits": 6
+  },
+  {
+   "split": "test",
+   "same_pairs": 10,
+   "different_pairs": 10,
+   "threshold": 0.8,
+   "detail_check": true,
+   "useful_hits": 9,
+   "wrong_hits": 4
+  },
+  {
+   "split": "test",
+   "same_pairs": 10,
+   "different_pairs": 10,
+   "threshold": 0.85,
+   "detail_check": false,
+   "useful_hits": 9,
+   "wrong_hits": 5
+  },
+  {
+   "split": "test",
+   "same_pairs": 10,
+   "different_pairs": 10,
+   "threshold": 0.85,
+   "detail_check": true,
+   "useful_hits": 8,
+   "wrong_hits": 3
+  },
+  {
+   "split": "test",
+   "same_pairs": 10,
+   "different_pairs": 10,
+   "threshold": 0.9,
+   "detail_check": false,
+   "useful_hits": 8,
+   "wrong_hits": 4
+  },
+  {
+   "split": "test",
+   "same_pairs": 10,
+   "different_pairs": 10,
+   "threshold": 0.9,
+   "detail_check": true,
+   "useful_hits": 7,
+   "wrong_hits": 2
+  },
+  {
+   "split": "test",
+   "same_pairs": 10,
+   "different_pairs": 10,
+   "threshold": 0.95,
+   "detail_check": false,
+   "useful_hits": 6,
+   "wrong_hits": 2
+  },
+  {
+   "split": "test",
+   "same_pairs": 10,
+   "different_pairs": 10,
+   "threshold": 0.95,
+   "detail_check": true,
+   "useful_hits": 6,
+   "wrong_hits": 1
+  },
+  {
+   "split": "test",
+   "same_pairs": 10,
+   "different_pairs": 10,
+   "threshold": 0.97,
+   "detail_check": false,
+   "useful_hits": 4,
+   "wrong_hits": 1
+  },
+  {
+   "split": "test",
+   "same_pairs": 10,
+   "different_pairs": 10,
+   "threshold": 0.97,
+   "detail_check": true,
+   "useful_hits": 4,
+   "wrong_hits": 0
+  }
+ ],
+ "pairs": [
+  {
+   "split": "dev",
+   "a": "How do I reset my password?",
+   "b": "How can I reset my password?",
+   "same_answer": true,
+   "similarity": 0.9973,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "dev",
+   "a": "How do I reset my password?",
+   "b": "I forgot my password, how do I set a new one?",
+   "same_answer": true,
+   "similarity": 0.8189,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "dev",
+   "a": "What are your opening hours?",
+   "b": "When are you open?",
+   "same_answer": true,
+   "similarity": 0.6755,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "dev",
+   "a": "Where can I download my invoice?",
+   "b": "How do I get a copy of my invoice?",
+   "same_answer": true,
+   "similarity": 0.7399,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "dev",
+   "a": "Can I change my delivery address after ordering?",
+   "b": "Is it possible to change the delivery address once I have ordered?",
+   "same_answer": true,
+   "similarity": 0.9536,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "How long does shipping to Austria take?",
+   "b": "What is the delivery time to Austria?",
+   "same_answer": true,
+   "similarity": 0.8407,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "dev",
+   "a": "Do you offer student discounts?",
+   "b": "Is there a discount for students?",
+   "same_answer": true,
+   "similarity": 0.9001,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "dev",
+   "a": "How do I delete my account?",
+   "b": "I want to delete my account. How does that work?",
+   "same_answer": true,
+   "similarity": 0.9336,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "What does error E42 mean?",
+   "b": "Meaning of error E42?",
+   "same_answer": true,
+   "similarity": 0.9575,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "dev",
+   "a": "Which payment methods do you accept?",
+   "b": "How can I pay?",
+   "same_answer": true,
+   "similarity": 0.5699,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "Is the warranty two years?",
+   "b": "Does the warranty last two years?",
+   "same_answer": true,
+   "similarity": 0.9774,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "Explain what a database index is.",
+   "b": "What is a database index?",
+   "same_answer": true,
+   "similarity": 0.9599,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "dev",
+   "a": "Summarise the benefits of unit tests.",
+   "b": "What are the benefits of unit tests?",
+   "same_answer": true,
+   "similarity": 0.9622,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "dev",
+   "a": "Can I return an opened product?",
+   "b": "Am I allowed to send back a product that I have opened?",
+   "same_answer": true,
+   "similarity": 0.762,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "How do I contact support by phone?",
+   "b": "What is the phone number of support?",
+   "same_answer": true,
+   "similarity": 0.7925,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "Wie kann ich mein Passwort zurücksetzen?",
+   "b": "Wie setze ich mein Passwort zurück?",
+   "same_answer": true,
+   "similarity": 0.9755,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "dev",
+   "a": "Wie lange dauert der Versand nach Wien?",
+   "b": "Wann kommt eine Bestellung in Wien an?",
+   "same_answer": true,
+   "similarity": 0.7961,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "Wo finde ich meine Rechnung?",
+   "b": "Wo kann ich meine Rechnung herunterladen?",
+   "same_answer": true,
+   "similarity": 0.7494,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "dev",
+   "a": "Kann ich meine Bestellung stornieren?",
+   "b": "Ist eine Stornierung meiner Bestellung möglich?",
+   "same_answer": true,
+   "similarity": 0.9046,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "Welche Zahlungsarten gibt es?",
+   "b": "Wie kann ich bezahlen?",
+   "same_answer": true,
+   "similarity": 0.5767,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "Can I return a product within 14 days?",
+   "b": "Can I return a product within 40 days?",
+   "same_answer": false,
+   "similarity": 0.8919,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "How do I activate two-factor login?",
+   "b": "How do I deactivate two-factor login?",
+   "same_answer": false,
+   "similarity": 0.8565,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "dev",
+   "a": "Is the adapter included?",
+   "b": "Is the adapter not included?",
+   "same_answer": false,
+   "similarity": 0.9322,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "What is the capital of Austria?",
+   "b": "What is the capital of Australia?",
+   "same_answer": false,
+   "similarity": 0.4354,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "How long does shipping to France take?",
+   "b": "How long does shipping from France take?",
+   "same_answer": false,
+   "similarity": 0.9917,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "Convert 5 miles to kilometres.",
+   "b": "Convert 5 kilometres to miles.",
+   "same_answer": false,
+   "similarity": 0.9973,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "What was the revenue in the first quarter?",
+   "b": "What was the revenue in the third quarter?",
+   "same_answer": false,
+   "similarity": 0.8283,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "How do I increase the font size?",
+   "b": "How do I decrease the font size?",
+   "same_answer": false,
+   "similarity": 0.8901,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "dev",
+   "a": "Which plan is the cheapest?",
+   "b": "Which plan is the most expensive?",
+   "same_answer": false,
+   "similarity": 0.7249,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "Can employees see my salary?",
+   "b": "Can managers see my salary?",
+   "same_answer": false,
+   "similarity": 0.9049,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "dev",
+   "a": "What does error E42 mean?",
+   "b": "What does error E43 mean?",
+   "same_answer": false,
+   "similarity": 0.9799,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "Is this medicine safe before surgery?",
+   "b": "Is this medicine safe after surgery?",
+   "same_answer": false,
+   "similarity": 0.9847,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "Translate 'good morning' into French.",
+   "b": "Translate 'good night' into French.",
+   "same_answer": false,
+   "similarity": 0.8061,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "What are the advantages of leasing?",
+   "b": "What are the disadvantages of leasing?",
+   "same_answer": false,
+   "similarity": 0.9075,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "dev",
+   "a": "Sort the list in ascending order.",
+   "b": "Sort the list in descending order.",
+   "same_answer": false,
+   "similarity": 0.948,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "dev",
+   "a": "How do I export my data?",
+   "b": "How do I import my data?",
+   "same_answer": false,
+   "similarity": 0.8091,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "dev",
+   "a": "Kann ich nach dem Abflug stornieren?",
+   "b": "Kann ich vor dem Abflug stornieren?",
+   "same_answer": false,
+   "similarity": 0.9521,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "Ist das Gerät wasserdicht?",
+   "b": "Ist das Gerät nicht wasserdicht?",
+   "same_answer": false,
+   "similarity": 0.9676,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "Wie hoch ist die Steuer auf Bücher?",
+   "b": "Wie hoch ist die Steuer auf Möbel?",
+   "same_answer": false,
+   "similarity": 0.5811,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "dev",
+   "a": "Wie kündige ich zum Monatsende?",
+   "b": "Wie kündige ich zum Jahresende?",
+   "same_answer": false,
+   "similarity": 0.7991,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "test",
+   "a": "How do I change my email address?",
+   "b": "How can I change my email address?",
+   "same_answer": true,
+   "similarity": 0.9973,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "test",
+   "a": "What is the maximum file size?",
+   "b": "What's the maximum file size?",
+   "same_answer": true,
+   "similarity": 0.995,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "test",
+   "a": "Where can I see my past orders?",
+   "b": "Where do I find my previous orders?",
+   "same_answer": true,
+   "similarity": 0.9075,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "test",
+   "a": "Is there a mobile app?",
+   "b": "Do you have a mobile app?",
+   "same_answer": true,
+   "similarity": 0.8695,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "test",
+   "a": "Define opportunity cost.",
+   "b": "What is opportunity cost?",
+   "same_answer": true,
+   "similarity": 0.965,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "test",
+   "a": "How much is express delivery?",
+   "b": "What does express delivery cost?",
+   "same_answer": true,
+   "similarity": 0.9505,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "test",
+   "a": "List common causes of a flat battery.",
+   "b": "What are common causes of a flat battery?",
+   "same_answer": true,
+   "similarity": 0.9756,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "test",
+   "a": "Does the lamp come with a bulb?",
+   "b": "Is a bulb included with the lamp?",
+   "same_answer": true,
+   "similarity": 0.9395,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "test",
+   "a": "Wie ändere ich meine Adresse?",
+   "b": "Wie kann ich meine Adresse ändern?",
+   "same_answer": true,
+   "similarity": 0.9914,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "test",
+   "a": "Gibt es eine App?",
+   "b": "Habt ihr eine App?",
+   "same_answer": true,
+   "similarity": 0.8077,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "test",
+   "a": "Can I bring my dog on the train?",
+   "b": "Can I bring my cat on the train?",
+   "same_answer": false,
+   "similarity": 0.7563,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "test",
+   "a": "How do I open a savings account?",
+   "b": "How do I close a savings account?",
+   "same_answer": false,
+   "similarity": 0.7322,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "test",
+   "a": "Is the pool heated in winter?",
+   "b": "Is the pool heated in summer?",
+   "same_answer": false,
+   "similarity": 0.8393,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "test",
+   "a": "Who approves travel requests?",
+   "b": "Who submits travel requests?",
+   "same_answer": false,
+   "similarity": 0.8676,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "test",
+   "a": "What is the minimum order value?",
+   "b": "What is the maximum order value?",
+   "same_answer": false,
+   "similarity": 0.9329,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "test",
+   "a": "Does Anna report to Ben?",
+   "b": "Does Ben report to Anna?",
+   "same_answer": false,
+   "similarity": 0.9918,
+   "blocked_by_detail_check": true
+  },
+  {
+   "split": "test",
+   "a": "How do I mute notifications?",
+   "b": "How do I unmute notifications?",
+   "same_answer": false,
+   "similarity": 0.7237,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "test",
+   "a": "What is the notice period for tenants?",
+   "b": "What is the notice period for landlords?",
+   "same_answer": false,
+   "similarity": 0.9595,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "test",
+   "a": "Darf ich das Paket öffnen?",
+   "b": "Darf ich das Paket schließen?",
+   "same_answer": false,
+   "similarity": 0.7519,
+   "blocked_by_detail_check": false
+  },
+  {
+   "split": "test",
+   "a": "Wie viel kostet die Hinfahrt?",
+   "b": "Wie viel kostet die Rückfahrt?",
+   "same_answer": false,
+   "similarity": 0.9456,
+   "blocked_by_detail_check": true
+  }
+ ]
+}

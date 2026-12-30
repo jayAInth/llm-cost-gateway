@@ -1,190 +1,124 @@
-"""
-Pytest configuration and fixtures.
-"""
+from __future__ import annotations
 
-import asyncio
+import time
+from collections.abc import Callable, Iterator
+from contextlib import ExitStack
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import httpx
 import pytest
-from typing import AsyncGenerator, Generator
-from unittest.mock import AsyncMock, MagicMock
+from openai import OpenAI
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
-import pytest_asyncio
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
-from sqlalchemy.pool import NullPool
+from llm_gateway.app import create_app
+from llm_gateway.cache import AnswerCache
+from llm_gateway.config import Settings
+from llm_gateway.demo import DemoUpstream, serve_app
+from llm_gateway.gateway import NANO, Gateway
+from llm_gateway.store import Store, Usage
 
-from src.db.models import Base
-from src.router.classifier import PromptClassifier, ComplexityLevel
-from src.router.decision_engine import RoutingEngine
-from src.cache.semantic_cache import SemanticCache, CacheConfig
-from src.models.vllm_client import VLLMClient, GenerationResult
-
-
-# Test database URL
-TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
+SMALL, MEDIUM, LARGE = "claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6"
 
 
-@pytest.fixture(scope="session")
-def event_loop() -> Generator:
-    """Create event loop for async tests."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
+def ask(text: str = "What is the capital of Peru?", **extra: Any) -> dict[str, Any]:
+    return {"model": "auto", "messages": [{"role": "user", "content": text}], **extra}
 
 
-@pytest_asyncio.fixture
-async def db_session() -> AsyncGenerator[AsyncSession, None]:
-    """Create a test database session."""
-    engine = create_async_engine(
-        TEST_DATABASE_URL,
-        poolclass=NullPool,
-    )
+@dataclass
+class Running:
+    """A real gateway talking over HTTP to a stand-in model endpoint."""
 
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    url: str
+    upstream: DemoUpstream
+    store: Store
+    settings: Settings
+    spans: InMemorySpanExporter
+    key_id: str
+    secret: str
 
-    session_factory = async_sessionmaker(
-        bind=engine,
-        class_=AsyncSession,
-        expire_on_commit=False,
-    )
-
-    async with session_factory() as session:
-        yield session
-
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
-
-    await engine.dispose()
-
-
-@pytest.fixture
-def mock_vllm_client() -> MagicMock:
-    """Create a mock vLLM client."""
-    client = MagicMock(spec=VLLMClient)
-    client.model_name = "test-model"
-    client.is_healthy = True
-
-    async def mock_generate(prompt: str, **kwargs) -> str:
-        # Simulate classification response
-        if "classify" in prompt.lower() or "SIMPLE" in prompt or "MODERATE" in prompt:
-            if len(prompt) < 100:
-                return "SIMPLE"
-            elif "code" in prompt.lower() or "implement" in prompt.lower():
-                return "COMPLEX"
-            else:
-                return "MODERATE"
-        return "This is a test response."
-
-    async def mock_generate_full(prompt: str, **kwargs) -> GenerationResult:
-        text = await mock_generate(prompt, **kwargs)
-        return GenerationResult(
-            text=text,
-            model="test-model",
-            prompt_tokens=len(prompt.split()),
-            completion_tokens=len(text.split()),
-            total_tokens=len(prompt.split()) + len(text.split()),
-            finish_reason="stop",
-            latency_ms=50.0,
+    def post(self, body: Any, secret: str | None = None) -> httpx.Response:
+        return httpx.post(
+            f"{self.url}/v1/chat/completions",
+            json=body,
+            headers={"Authorization": f"Bearer {secret or self.secret}"},
+            timeout=20,
         )
 
-    async def mock_chat(messages: list, **kwargs) -> GenerationResult:
-        prompt = " ".join(m.get("content", "") for m in messages)
-        return await mock_generate_full(prompt, **kwargs)
+    def get(self, path: str, secret: str | None = None) -> Any:
+        response = httpx.get(
+            f"{self.url}{path}", headers={"Authorization": f"Bearer {secret or self.secret}"}
+        )
+        response.raise_for_status()
+        return response.json()
 
-    client.generate = AsyncMock(side_effect=mock_generate)
-    client.generate_full = AsyncMock(side_effect=mock_generate_full)
-    client.chat = AsyncMock(side_effect=mock_chat)
-    client.health_check = AsyncMock(return_value=True)
+    def last_decision(self) -> dict[str, Any]:
+        """A stream is logged just after its last byte, so give it a moment."""
+        for _ in range(100):
+            data = self.store.decisions(self.key_id, 1)
+            if data:
+                return data[0]
+            time.sleep(0.02)
+        raise AssertionError("nothing was logged")
 
-    return client
+    def settled_usage(self) -> Usage:
+        """The budget is settled just after the last byte, so wait until nothing is reserved."""
+        for _ in range(100):
+            if self.store.usage(self.key_id).reserved == 0:
+                break
+            time.sleep(0.02)
+        return self.store.usage(self.key_id)
 
+    def openai(self) -> OpenAI:
+        return OpenAI(base_url=f"{self.url}/v1", api_key=self.secret, max_retries=0)
 
-@pytest.fixture
-def classifier(mock_vllm_client: MagicMock) -> PromptClassifier:
-    """Create a classifier with mocked model client."""
-    return PromptClassifier(
-        model_client=mock_vllm_client,
-        use_rules=True,
-        use_features=True,
-        default_language="en",
-    )
-
-
-@pytest.fixture
-def routing_engine() -> RoutingEngine:
-    """Create a routing engine for testing."""
-    return RoutingEngine(
-        confidence_threshold=0.70,
-        enable_quality_guardrails=True,
-        cost_optimization_mode="balanced",
-    )
+    def models_called(self) -> list[str]:
+        return [r["model"] for r in self.upstream.requests]
 
 
-@pytest_asyncio.fixture
-async def cache() -> AsyncGenerator[SemanticCache, None]:
-    """Create a test cache (in-memory)."""
-    cache = SemanticCache(CacheConfig(
-        redis_url="redis://localhost:6379",  # Will fall back to memory
-        similarity_threshold=0.90,
-        ttl_seconds=300,
-    ))
-    # Don't connect to Redis, use in-memory fallback
-    cache._use_redis = False
-    yield cache
-    await cache.close()
-
-
-# Sample prompts for testing
-@pytest.fixture
-def sample_prompts() -> dict:
-    """Sample prompts categorized by expected complexity."""
-    return {
-        "simple": [
-            "Hello!",
-            "Hi there",
-            "What time is it?",
-            "Thank you",
-            "Yes",
-            "No",
-            "Guten Tag",
-            "Danke",
-        ],
-        "moderate": [
-            "Can you summarize this article about climate change?",
-            "Translate this paragraph to German",
-            "What are the main causes of inflation?",
-            "Explain photosynthesis in simple terms",
-            "What are the benefits of exercise?",
-        ],
-        "complex": [
-            "Write a Python function to implement a binary search tree with insert, delete, and search operations",
-            "Analyze the economic implications of quantitative easing policies",
-            "Compare and contrast the architectural patterns of microservices vs monolithic applications",
-            "Implement a rate limiter using the token bucket algorithm in Go",
-            "```python\ndef complex_algorithm():\n    # implement merge sort\n```",
-        ],
-    }
+Start = Callable[..., Running]
 
 
 @pytest.fixture
-def german_prompts() -> dict:
-    """German language prompts for testing."""
-    return {
-        "simple": [
-            "Hallo!",
-            "Guten Morgen",
-            "Wie geht es dir?",
-            "Ja",
-            "Nein",
-            "Danke schön",
-        ],
-        "moderate": [
-            "Kannst du diesen Text zusammenfassen?",
-            "Erkläre mir die Grundlagen der Quantenphysik",
-            "Was sind die Vorteile von erneuerbaren Energien?",
-        ],
-        "complex": [
-            "Implementiere einen Sortieralgorithmus in Python",
-            "Analysiere die wirtschaftlichen Auswirkungen der Globalisierung",
-            "Schreibe eine Funktion zur Berechnung von Fibonacci-Zahlen",
-        ],
-    }
+def start(tmp_path: Path) -> Iterator[Start]:
+    """Start a gateway, optionally with changed tier, gateway or cache settings."""
+    with ExitStack() as stack:
+
+        def run(
+            budget_usd: float = 5.0,
+            tiers: dict[str, dict[str, Any]] | None = None,
+            embed: Any = None,
+            **sections: dict[str, Any],
+        ) -> Running:
+            upstream = DemoUpstream()
+            demo_url = stack.enter_context(upstream.serve())
+            data = Settings.load(demo_url=demo_url).model_dump()
+            for name, change in (tiers or {}).items():
+                data["tiers"][name].update(change)
+            for name, change in sections.items():
+                data[name].update(change)
+            settings = Settings.model_validate(data)
+            store = Store(str(tmp_path / f"test-{time.monotonic_ns()}.db"))
+            stack.callback(store.close)
+            key_id, secret = store.create_key("tests", round(budget_usd * NANO))
+            spans = InMemorySpanExporter()
+            provider = TracerProvider()
+            provider.add_span_processor(SimpleSpanProcessor(spans))
+            gateway = Gateway(
+                settings,
+                store,
+                cache=AnswerCache(store, settings, embed),
+                tracer=provider.get_tracer("tests"),
+            )
+            url = stack.enter_context(serve_app(create_app(settings, store, gateway)))
+            return Running(url, upstream, store, settings, spans, key_id, secret)
+
+        yield run
+
+
+@pytest.fixture
+def gw(start: Start) -> Running:
+    return start()
