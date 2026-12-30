@@ -218,3 +218,13 @@ test("says that today's allowance is used up when every model is full for hours"
   await expect(ask()).rejects.toMatchObject({ code: "limit_global" });
   m.close();
 });
+test("waits for a quick model before it uses the slow spare one, but not for hours", async () => {
+  let after = "1";
+  const m = await models((model, r) => (model === "third" || (after === "1" && m.asked.length > 2) ? good(r) : r.writeHead(429, { "retry-after": after }).end("{}")));
+  vi.stubEnv("LLM_3_SPARE", "1");
+  expect((await ask()).usage.model).toBe("m");
+  forgetFull();
+  after = "7200";
+  expect((await ask()).usage.model).toBe("third");
+  m.close();
+});

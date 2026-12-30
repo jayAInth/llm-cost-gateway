@@ -6,7 +6,7 @@ export type Tier = "small" | "medium" | "large";
 const env = (k: string) => process.env[k]?.trim() || undefined;
 
 /** One model at one provider. `LLM_*` is the first choice, `LLM_2_*` to `LLM_6_*` take over when it is full or down. */
-export type Route = { base: string; key: string; model: string; extra: object; maxTokens: number };
+export type Route = { base: string; key: string; model: string; extra: object; maxTokens: number; /** Slow or unreliable: only when the others are full for longer. */ spare: boolean };
 
 export function routes(tier?: Tier): Route[] {
   const list: Route[] = [];
@@ -18,7 +18,7 @@ export function routes(tier?: Tier): Route[] {
     const model = (tier && env(`${p}MODEL_${tier.toUpperCase()}`)) || env(`${p}MODEL`);
     if (!base || !key || !model) continue;
     const cap = Number(env(`${p}MAX_TOKENS`));
-    list.push({ base: base.replace(/\/$/, ""), key, model, extra: extraBody(`${p}EXTRA_BODY`), maxTokens: cap > 0 ? cap : Infinity });
+    list.push({ base: base.replace(/\/$/, ""), key, model, extra: extraBody(`${p}EXTRA_BODY`), maxTokens: cap > 0 ? cap : Infinity, spare: env(`${p}SPARE`) === "1" });
   }
   return list;
 }
@@ -47,51 +47,86 @@ export function llmReady(): boolean {
 // Kept on globalThis: route files are bundled separately and should share what they learned about full models.
 const full = ((globalThis as Record<string, unknown>).__full ??= new Map()) as Map<string, number>;
 const name = (r: Route) => `${r.base}|${r.model}`;
+const wait = (r: Route) => Math.max(0, (full.get(name(r)) ?? 0) - Date.now());
 export const forgetFull = () => full.clear();
 
-/** The routes to try in order. A model that said it is full is skipped until it has room again. A single one gets a second try. */
-export function plan(list: Route[]): Route[] {
-  const open = list.filter((r) => (full.get(name(r)) ?? 0) <= Date.now());
-  const order = open.length ? open : list;
-  return order.length === 1 ? [order[0]!, order[0]!] : order;
-}
-
-/** What to do after a refused call: remember a full model, and say whether the next route in the plan may be tried. */
-export function refused(res: Response, order: Route[], i: number): { error: LiveError; goOn: boolean } {
-  const route = order[i]!;
-  if (res.status === 429) {
-    const s = Number(res.headers.get("retry-after"));
-    full.set(name(route), Date.now() + Math.min(3_600, s > 0 ? s : 20) * 1_000);
-  }
-  console.error("model call failed", res.status, `route ${i + 1} of ${order.length}`);
-  const next = order[i + 1];
-  // A wrong key or a request this model cannot take fails again on the same route, but not on another one.
-  const goOn = Boolean(next) && (res.status === 429 || res.status >= 500 || name(next!) !== name(route));
-  return { error: new LiveError(res.status === 429 ? "model_busy" : "model_failed"), goOn };
-}
-
-/** Free plans count per minute. When all are full but one has room again in a few seconds, waiting beats giving up. */
-export async function waitForRoom(list: Route[], deadline: number, signal?: AbortSignal): Promise<Route | undefined> {
-  const [next] = list.map((r) => ({ r, ms: (full.get(name(r)) ?? 0) - Date.now() })).sort((a, b) => a.ms - b.ms);
-  if (!next || next.ms > 15_000 || Date.now() + next.ms > deadline - 6_000) return undefined;
-  await new Promise<void>((done) => {
-    const t = setTimeout(done, Math.max(0, next.ms) + 250);
+const pause = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((done) => {
+    const t = setTimeout(done, ms);
     signal?.addEventListener("abort", () => (clearTimeout(t), done()), { once: true });
   });
-  return next.r;
-}
 
-/** Every model is full for longer than a visitor would wait: the free allowance of the day is used up. */
-export const usedUp = (list: Route[]) => list.every((r) => (full.get(name(r)) ?? 0) - Date.now() > 600_000);
+/**
+ * One call with all the models that may answer it: hands out the next one to try and how long it may take.
+ * Free plans count per minute, so waiting a few seconds for a quick model beats a slow spare one.
+ */
+export class Tries {
+  private error = new LiveError("model_failed");
+  private readonly queue: Route[];
+  private readonly spare: Route[];
+  private readonly busy = new Set<Route>();
+  private waits = 0;
+  private before?: Route;
+
+  constructor(
+    private readonly list: Route[],
+    private readonly deadline: number,
+    private readonly signal?: AbortSignal,
+  ) {
+    const main = list.filter((r) => !r.spare);
+    this.spare = list.filter((r) => r.spare && !wait(r));
+    this.queue = main.filter((r) => !wait(r));
+    for (const r of main) if (wait(r)) this.busy.add(r);
+    if (list.length === 1 && this.queue[0]) this.queue.push(this.queue[0]); // a single model gets a second try
+  }
+
+  async next(): Promise<{ route: Route; ms: number } | undefined> {
+    const route = this.queue.shift() ?? (await this.room()) ?? this.spare.shift();
+    if (!route) return undefined;
+    if (route === this.before && !this.busy.has(route)) await pause(Math.min(800, Math.max(0, this.deadline - Date.now()) / 4), this.signal);
+    this.before = route;
+    const left = this.deadline - Date.now();
+    if (left < 1_000) return undefined;
+    // A model that hangs must leave time for the ones after it.
+    const more = this.spare.length > 0 || this.queue.some((r) => r !== route);
+    return { route, ms: Math.floor(more ? Math.min(left, Math.max(8_000, left / 2)) : left) };
+  }
+
+  private async room(): Promise<Route | undefined> {
+    const [soonest] = [...this.busy].sort((a, b) => wait(a) - wait(b));
+    if (!soonest || this.waits >= 3) return undefined;
+    const ms = wait(soonest);
+    if (ms > 15_000 || Date.now() + ms > this.deadline - 6_000) return undefined;
+    this.waits++;
+    await pause(ms + 250, this.signal);
+    return soonest;
+  }
+
+  /** Remembers a full model. Throws when another try would end the same way. */
+  refused(res: Response, route: Route): void {
+    console.error("model call failed", res.status, `model ${this.list.indexOf(route) + 1} of ${this.list.length}`);
+    this.busy.delete(route);
+    if (res.status === 429) {
+      const s = Number(res.headers.get("retry-after"));
+      full.set(name(route), Date.now() + Math.min(3_600, s > 0 ? s : 20) * 1_000);
+      if (this.list.length > 1) this.busy.add(route);
+    }
+    this.error = new LiveError(res.status === 429 ? "model_busy" : "model_failed");
+    // A wrong key or a request this model cannot take fails again here, but maybe not at another one.
+    if (this.list.length === 1 && res.status !== 429 && res.status < 500) throw this.error;
+  }
+  failed(code: "bad_answer" | "model_failed" | "timeout"): void {
+    this.error = new LiveError(code);
+  }
+  /** Why nothing answered. When all are full for longer than anybody waits, the free allowance of the day is gone. */
+  reason(): LiveError {
+    if (this.list.every((r) => wait(r) > 600_000)) return new LiveError("limit_global");
+    return this.list.every((r) => wait(r)) ? new LiveError("model_busy") : this.error;
+  }
+}
 
 /** Most characters one request may carry, for free plans that refuse long ones. Unlimited when not set. */
 export const inputChars = () => (Number(env("LLM_INPUT_CHARS")) > 0 ? Number(env("LLM_INPUT_CHARS")) : Infinity);
-
-/** Time for this try. A model that hangs must leave time for the ones after it. */
-export function share(left: number, order: Route[], i: number): number {
-  const next = order[i + 1];
-  return next && name(next) !== name(order[i]!) ? Math.max(1, Math.floor(Math.min(left, Math.max(8_000, left * 0.5)))) : Math.max(1, Math.floor(left));
-}
 
 type Ask<S extends z.ZodType> = {
   system: string;
@@ -109,14 +144,11 @@ export type Usage = { model: string; inputTokens: number; outputTokens: number }
 export async function askJson<S extends z.ZodType>(a: Ask<S>): Promise<{ data: z.infer<S>; usage: Usage }> {
   const list = routes(a.tier);
   if (!list.length) throw new LiveError("not_configured");
-  const order = [...plan(list)];
   const deadline = Date.now() + (a.timeoutMs ?? 45_000);
-  let last: LiveError = new LiveError("model_failed");
-  for (const [i, route] of order.entries()) {
-    if (i && order[i - 1] === route) await new Promise((r) => setTimeout(r, Math.min(800, Math.max(0, deadline - Date.now()) / 4)));
-    const left = deadline - Date.now();
-    if (left < 1_000) break;
-    const signal = AbortSignal.any([AbortSignal.timeout(share(left, order, i)), ...(a.signal ? [a.signal] : [])]);
+  const tries = new Tries(list, deadline, a.signal);
+  for (let t = await tries.next(); t; t = await tries.next()) {
+    const { route } = t;
+    const signal = AbortSignal.any([AbortSignal.timeout(t.ms), ...(a.signal ? [a.signal] : [])]);
     try {
       const res = await fetch(`${route.base}/chat/completions`, {
         method: "POST",
@@ -135,19 +167,14 @@ export async function askJson<S extends z.ZodType>(a: Ask<S>): Promise<{ data: z
         }),
       });
       if (!res.ok) {
-        const r = refused(res, order, i);
-        last = r.error;
-        if (r.goOn) continue;
-        const room = res.status === 429 && i < list.length + 1 ? await waitForRoom(list, deadline, a.signal) : undefined;
-        if (!room) throw usedUp(list) ? new LiveError("limit_global") : last;
-        order.push(room);
+        tries.refused(res, route);
         continue;
       }
       const body = await res.json();
       const text: unknown = body?.choices?.[0]?.message?.content;
       const parsed = a.schema.safeParse(parse(text));
       if (!parsed.success) {
-        last = new LiveError("bad_answer");
+        tries.failed("bad_answer");
         continue;
       }
       return {
@@ -157,10 +184,11 @@ export async function askJson<S extends z.ZodType>(a: Ask<S>): Promise<{ data: z
     } catch (e) {
       if (a.signal?.aborted) throw new LiveError("cancelled");
       if (e instanceof LiveError) throw e;
-      last = new LiveError(e instanceof Error && e.name === "TimeoutError" ? "timeout" : "model_failed");
+      tries.failed(e instanceof Error && e.name === "TimeoutError" ? "timeout" : "model_failed");
     }
   }
-  throw last;
+  if (a.signal?.aborted) throw new LiveError("cancelled");
+  throw tries.reason();
 }
 
 function parse(text: unknown): unknown {
